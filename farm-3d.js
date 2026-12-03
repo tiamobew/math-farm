@@ -21,11 +21,12 @@ function mapPoint(x,y){ return new THREE.Vector3((x-450)/18,0,(y-390)/16); }
 function disposeObject(root){
   root?.traverse(o=>{ if(o.isSprite)o.material.map?.dispose(); if(o.geometry&&!o.isSprite)o.geometry.dispose(); if(o.material){const list=Array.isArray(o.material)?o.material:[o.material];list.forEach(m=>m.dispose());} });
 }
-function farmIcon(icon,size){
+function farmIcon(icon,size,petType){
   const picture=document.createElement("canvas");picture.width=picture.height=128;
   const ctx=picture.getContext("2d");
   ctx.font='100px "Segoe UI Emoji", emoji, sans-serif';ctx.textAlign="center";ctx.textBaseline="middle";
-  ctx.fillText(icon,64,64);
+  if(petType&&window.rainbowPetPortrait)ctx.drawImage(window.rainbowPetPortrait(petType),0,0,128,128);
+  else ctx.fillText(icon,64,64);
   const map=new THREE.CanvasTexture(picture);map.colorSpace=THREE.SRGBColorSpace;
   const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map,alphaTest:.15}));
   sprite.scale.set(size,size,1);sprite.position.y=size*.45;
@@ -148,6 +149,20 @@ function buildDecor(d){
 }
 function rebuildStatic(state){
   [...staticGroup.children].slice(staticBaseCount).forEach(o=>{staticGroup.remove(o);disposeObject(o);});
+  if(state.trees.some(t=>t.rainbow)){
+    const grove=new THREE.Group();
+    for(const [x,z] of [[4,-9],[12,-10],[21,-8]]){
+      add(grove,new THREE.CylinderGeometry(.22,.42,4,8),0x95694b,[x,2,z]);
+      for(const [offset,h] of [[-1,4],[1,4.4],[0,5]])
+        add(grove,new THREE.SphereGeometry(1,12,8),h===5?0x91ce76:0x63af70,[x+offset,h,z],[2.2,.82,1.65]);
+    }
+    for(let i=0;i<18;i++){
+      const x=3+i*1.12,z=-7+Math.sin(i*.7)*.85;
+      add(grove,new THREE.ConeGeometry(.28,.85,5),0xa5c75d,[x,.43,z]);
+      if(i%2===0)add(grove,new THREE.IcosahedronGeometry(.22,0),0xffc989,[x+.3,.4,z+.15]);
+    }
+    staticGroup.add(grove);
+  }
   state.trees.filter(t=>t.alive).forEach(t=>staticGroup.add(buildTree(t)));
   state.decors.forEach(d=>staticGroup.add(buildDecor(d)));
 }
@@ -155,14 +170,26 @@ function eye(parent,x){
   add(parent,new THREE.SphereGeometry(.12,10,7),colors.ink,[x,1.83,.92],[1,1.25,.55]);
   add(parent,new THREE.SphereGeometry(.035,7,5),0xffffff,[x-.025,1.88,.985]);
 }
-function addAccessory(g,id){
+function addAccessory(g,id,anchor){
+  if(!["hat","bow","bag"].includes(id))return;
+  const mount=new THREE.Group();g.add(mount);g=mount;
+  if(anchor){
+    const {head,back}=anchor;
+    if(id==="hat")mount.position.set(.85,head+.55-2.62,0);
+    if(id==="bow"){mount.rotation.y=Math.PI/2;mount.position.set(.2,head-1.44,0);}
+    if(id==="bag")mount.position.set(.78,back-.65,.96);
+  }
   if(id==="hat"){
-    add(g,new THREE.CylinderGeometry(.78,.9,.2,16),0x332947,[0,2.62,.05]); add(g,new THREE.CylinderGeometry(.53,.62,.8,16),0x46345f,[0,3.04,.05]);
+    add(g,new THREE.CylinderGeometry(.67,.74,.12,32),0x5b435a,[0,2.62,.05]);
+    add(g,new THREE.CylinderGeometry(.44,.5,.46,32),0x725970,[0,2.9,.05]);
+    add(g,new THREE.CylinderGeometry(.5,.51,.09,32),0xe7b083,[0,2.73,.05]);
   }else if(id==="bow"){
     add(g,new THREE.SphereGeometry(.36,10,7),0xff4e91,[-.38,1.1,.86],[1.25,.65,.4]); add(g,new THREE.SphereGeometry(.36,10,7),0xff4e91,[.38,1.1,.86],[1.25,.65,.4]);
     add(g,new THREE.SphereGeometry(.18,9,6),0xffcf46,[0,1.1,1]);
   }else if(id==="bag"){
     const bag=roundedBox(1.35,1.25,.5,.2,0xf06b45);bag.position.set(-1.05,1.05,-.38);bag.rotation.z=.08;g.add(bag);
+    add(bag,new THREE.BoxGeometry(.84,.32,.08),0xffbc87,[0,.19,.28]);
+    add(bag,new THREE.SphereGeometry(.09,12,8),0xffdc80,[0,.1,.34]);
   }
 }
 function animalColor(type,accessory){
@@ -170,12 +197,62 @@ function animalColor(type,accessory){
   if(accessory==="color_green")return 0x238b57;if(accessory==="color_purple")return 0x7446b8;if(accessory==="color_gold")return 0xbd8100;
   return ({cow:0xf2eee2,pug:0xd9aa74,pig:0xf49ab2,chicken:0xf0a13b,duck:0xf7d74e,fish:0x3bbdd3,sheep:0xf0eadf,rabbit:0xe6d7d3})[type]||0xe49a54;
 }
+function zooAnimal(g,type,style){
+  const giraffe=type==="cow",zebra=type==="pig",tiger=type==="pug",panda=type==="duck",rabbit=type==="chicken";
+  const coat=style?.startsWith("color_")?animalColor(type,style):giraffe?0xe4b67a:zebra||panda||rabbit?0xeee1d4:tiger?0xde955e:0x849fae;
+  const dark=giraffe?0xb57540:0x493e42;
+  function oval(parent,color,x,y,z,w,h,d){
+    const part=new THREE.Mesh(new THREE.SphereGeometry(1,24,18),
+      new THREE.MeshStandardMaterial({color,roughness:.9,metalness:0}));
+    part.position.set(x,y,z);part.scale.set(w,h,d);part.castShadow=part.receiveShadow=true;
+    parent.add(part);return part;
+  }
+  const aquatic=type==="fish", leg=giraffe?1.16:rabbit?.39:.55,bodyY=leg+.45;
+  oval(g,coat,0,bodyY,0,1.03,.72,.68);
+  if(aquatic){
+    for(const side of [-1,1])oval(g,coat,-1.04,bodyY+.22,side*.28,.46,.13,.36);
+  }else{
+    g.userData.legs=[];
+    for(const x of [-.67,.67])for(const z of [-.34,.34]){
+      const limb=new THREE.Group();limb.position.set(x,leg+.2,z);g.add(limb);
+      oval(limb,panda?dark:coat,0,-leg/2,0,.19,leg*.64,.2);
+      oval(limb,dark,.04,-leg,0,.22,.13,.21);g.userData.legs.push(limb);
+    }
+  }
+  if(giraffe)oval(g,coat,.63,bodyY+.92,0,.34,1.1,.34);
+  const h=bodyY+(giraffe?1.96:aquatic?.15:.65);
+  g.userData.wearAnchor={head:h,back:bodyY};
+  if(rabbit)oval(g,coat,-1.03,bodyY+.2,0,.29,.29,.29);
+  if(zebra)for(let j=0;j<4;j++)oval(g,dark,.38+j*.12,h+.22+j*.07,0,.16,.24,.11);
+  if(tiger||giraffe||zebra){
+    oval(g,coat,-1.01,bodyY-.18,0,.13,.43,.13);
+    oval(g,dark,-1.06,bodyY-.52,0,.15,.18,.14);
+  }
+  if(aquatic)for(const s of [-1,1])oval(g,coat,0,bodyY-.16,s*.66,.38,.14,.24);
+  oval(g,coat,.83,h,0,.73,.68,.66);
+  oval(g,0xecd7bd,1.42,h-.16,0,.32,.24,.42);
+  oval(g,dark,1.7,h-.08,0,.105,.082,.14);
+  for(const s of [-1,1]){
+    if(!aquatic){
+      oval(g,panda?dark:coat,.68,h+.49,s*.36,.19,rabbit?.54:.25,.17);
+      if(giraffe)oval(g,dark,.89,h+.65,s*.17,.085,.21,.09);
+    }
+    if(panda)oval(g,dark,1.12,h+.08,s*.55,.23,.21,.09);
+    oval(g,0x332c30,1.19,h+.09,s*.565,.086,.096,.075);
+    oval(g,0xfff6e5,1.22,h+.125,s*.621,.024,.026,.016);
+    oval(g,0xe5b6a5,1.14,h-.11,s*.588,.105,.055,.033);
+    if(tiger||giraffe||zebra)for(let j=0;j<5;j++){
+      const x=-.8+j*.34,z=.62*Math.sqrt(1-(x/1.12)**2);
+      oval(g,dark,x,bodyY+.05*(j%2),s*z,giraffe?.16:.085,giraffe?.17:.33,.06);
+    }
+  }
+}
 function buildAnimal(a){
   const g=new THREE.Group(),body=animalColor(a.type,a.accessory),shade=new THREE.Color(body).multiplyScalar(.78).getHex();
   g.userData.animalKey=a.key;
   if(a.icon){
-    g.add(farmIcon(a.icon,3.8));
-    addAccessory(g,a.accessory);
+    zooAnimal(g,a.type,a.accessory);
+    addAccessory(g,a.accessory,g.userData.wearAnchor);
     return g;
   }
   add(g,new THREE.SphereGeometry(1,14,10),body,[0,.82,0],[1.12,.83,.86]);
@@ -231,6 +308,10 @@ function updateDynamic(state){
     const style=`${a.type}:${a.accessory}:${a.icon||""}`;
     if(!g||g.userData.style!==style){if(g){dynamicGroup.remove(g);disposeObject(g);}g=buildAnimal(a);g.userData.style=style;animalMeshes.set(a.key,g);dynamicGroup.add(g);}
     const p=mapPoint(a.x,a.y);g.position.set(p.x,.18+(reduced?0:Math.sin(state.t*.045+(a.phase||0))*.08),p.z);g.rotation.y=(a.dir||1)<0?-.12:.12;
+    if(a.icon){
+      g.rotation.y=a.dir<0?Math.PI+.25:-.25;
+      g.userData.legs?.forEach((leg,i)=>{leg.rotation.z=reduced||!a.walking?0:Math.sin(state.t*.19+a.phase)*(i===0||i===3?.26:-.26);});
+    }
     const mood=g.getObjectByName("cuteMood");if(mood){mood.visible=!reduced&&state.t<a.cuteUntil;if(mood.visible){const age=Math.max(0,80-(a.cuteUntil-state.t));mood.position.y=3.15+age*.008;mood.scale.setScalar(.2+Math.sin(state.t*.18)*.035);mood.material.color.set(a.cuteKind==="sparkle"?0xffd84f:0xff5f91);}}
   }
   let playerMesh=dynamicGroup.getObjectByName("player");

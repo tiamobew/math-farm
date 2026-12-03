@@ -1478,7 +1478,7 @@ const reduceFarmMotion=matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const rainbowPets={
   chicken:["กระต่ายปุยเมฆ","🐰"],duck:["แพนด้าน้อย","🐼"],fish:["วาฬน้อย","🐳"],
-  pig:["บีเวอร์น้อย","🦫"],cow:["อัลปากาสายรุ้ง","🦙"],pug:["จิ้งจอกแก้มแดง","🦊"]
+  pig:["ม้าลายจิ๋ว","🦓"],cow:["ยีราฟน้อย","🦒"],pug:["ลูกเสือแก้มกลม","🐯"]
 };
 const rainbowDecor={
   fence:["รั้วลูกกวาด","🍭"],flower:["สวนทานตะวัน","🌻"],statue:["คริสตัลวิเศษ","💎"],
@@ -1510,7 +1510,7 @@ function farm3DState(){
       tx:player.tx,ty:player.ty,pend:player.pend}:null,
     trees:trees.map((o,i)=>({id:i,x:o.x,y:o.y,alive:o.alive,rainbow:rainbowFarm,score:Number(o.q?.score)||1,difficulty:questionDifficulty(o.q)})),
     animals:animals.map(o=>({key:o.key,type:o.type,x:o.x,y:o.y,dir:o.dir,phase:o.phase,
-      icon:rainbowFarm?rainbowPets[o.type]?.[1]:null,
+      walking:o.pause<=0,icon:rainbowFarm?rainbowPets[o.type]?.[1]:null,
       accessory:ME?.petStyles?.[o.key]||"",cuteUntil:o.cuteUntil||0,cuteKind:o.cuteKind||"heart"})),
     decors:decors.map((o,i)=>({id:i,...o,icon:rainbowFarm?rainbowDecor[o.type]?.[1]:null})),pond:{...POND},woodZone:{...WOOD_ZONE},homeZone:{...HOME_ZONE}};
 }
@@ -2100,7 +2100,12 @@ function drawAnimal(x,a,index){ const s=depth(a.y)*animalTypeScale(a.type), mv=a
   const accessory=PET_ACCESSORIES.find(it=>it.id===(ME.petStyles?.[a.key]||""));
   if(a.type!=="fish"){ x.fillStyle="rgba(66,44,28,.2)"; el(x,0,1,a.type==="cow"?22:a.type==="pug"?19:17,5); x.fill(); }
   if(accessory?.id==="bag")drawPetWear(x,a.type,accessory);
-  if(rainbowFarm&&rainbowPets[a.type])drawFarmIcon(x,rainbowPets[a.type][1],a.fish?48:42,-20);
+  if(rainbowFarm&&["pig","cow","pug"].includes(a.type))drawFarmIcon(x,rainbowPets[a.type][1],52,-22);
+  else if(rainbowFarm&&rainbowPets[a.type]&&window.rainbowPetPortrait){
+    const size=a.fish?68:60;
+    x.drawImage(window.rainbowPetPortrait(a.type),-size/2,-size*.84,size,size);
+  }
+  else if(rainbowFarm&&rainbowPets[a.type])drawFarmIcon(x,rainbowPets[a.type][1],a.fish?48:42,-20);
   else drawPetByType(x,a.type,mv,accessory?.color);
   if(accessory?.id!=="bag")drawPetWear(x,a.type,accessory);
   drawCutePetMood(x,a);
@@ -2219,5 +2224,6 @@ document.addEventListener("visibilitychange",()=>{
 })();
 </script>
 <script type="module" src="./farm-3d.js?v=rainbow-farm"></script>
+<script src="./rainbow-pets.js"></script>
 </body>
 </html>
