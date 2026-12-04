@@ -548,7 +548,8 @@
         <div class="muted" style="font-size:13px">แต้มสะสม</div>
       </div>
       <div class="topActions">
-        <button class="btn ghost sm" onclick="showScreen('farmScreen')">🌳 เลี้ยงสัตว์</button>
+        <button class="btn ghost sm" onclick="enterFarmStage(1)">🌳 ด่าน 1 · ฟาร์มปกติ</button>
+        <button class="btn ghost sm" onclick="enterFarmStage(2)">🌈 ด่าน 2 · สวนสัตว์</button>
         <button class="btn ghost sm" onclick="showScreen('leaderboardScreen')">🏆 อันดับ</button>
         <button class="btn ghost sm" onclick="showScreen('customizeScreen')">🎨 ปรับแต่ง</button>
         <button class="btn ghost sm" id="muteBtn" onclick="toggleSound()" title="เปิด/ปิดเสียง">🔊</button>
@@ -1000,7 +1001,7 @@ function callAppsScript(action,payload){
 }
 async function api(action, payload={}){
   if(window.supabaseApi && window.supabaseApi.enabled){
-    const data=await window.supabaseApi.call(action,payload);
+    const data=await window.supabaseApi.call(action,{...payload,farmStage:rainbowFarm?2:1});
     if(data.code==="AUTH_REQUIRED"){ logout(true); setMsg("loginMsg",data.error,"err"); }
     return data;
   }
@@ -1489,21 +1490,15 @@ const rainbowDecor={
   fountain:["บ่อน้ำสายรุ้ง","🌈"],house:["บ้านเห็ด","🍄"]
 };
 let rainbowFarm=false;
-function updateFarmStage(announce=false){
-  const wasRainbow=rainbowFarm;
-  const owned=[...PETS.map(p=>Number(ME.pets?.[p.id])>0),...DECOR.map(d=>Number(ME.decor?.[d.id])>0)];
-  const count=owned.filter(Boolean).length;
-  rainbowFarm=PETS.length>0&&DECOR.length>0&&count===owned.length;
-  const label=rainbowFarm?"🌈 ด่าน 2 · ฟาร์มสายรุ้ง":`ด่าน 1 · ซื้อสัตว์และของตกแต่งอย่างละ 1 ชิ้น (${count}/${owned.length})`;
-  document.getElementById("farmStageProgress").textContent=label;
-  const badge=document.getElementById("farmStageBadge");
-  badge.hidden=!rainbowFarm;
-  if(announce&&!wasRainbow&&rainbowFarm){
-    currentSubject="";
-    fillSubjects();
-    setSubject("");
-    toast(label,3500);
-  }
+function enterFarmStage(stage){
+  rainbowFarm=stage===2;
+  return showScreen("farmScreen");
+}
+function updateFarmStage(){
+  const owned=[...PETS.map(p=>ME.pets?.[p.id]>0),...DECOR.map(d=>ME.decor?.[d.id]>0)];
+  const label=rainbowFarm?"🌈 ด่าน 2 · สวนสัตว์":"🌳 ด่าน 1 · ฟาร์มปกติ";
+  document.getElementById("farmStageProgress").textContent=label+" · สะสม "+owned.filter(Boolean).length+"/"+owned.length+" ชนิด";
+  const badge=document.getElementById("farmStageBadge");badge.hidden=false;badge.textContent=label;
 }
 function farmItemLook(item,looks){
   const look=rainbowFarm&&looks[item.id];
@@ -1636,7 +1631,9 @@ function loadDecor(saved=[]){ decors=[]; const d=ME.decor||{};
 
 async function openFarm(){
   savedFarmState=null;
-  const f=await api("getFarm",{username:ME.username}); if(f.ok){
+  const f=await api("getFarm",{username:ME.username});
+  if(!f.ok){await showScreen("appScreen");toast(f.error||"โหลดฟาร์มไม่สำเร็จ");return;}
+  if(f.ok){
     ME.coins=f.coins; ME.pets=f.pets||{}; ME.decor=f.decor||{};
     ME.petFood=Number(f.petFood)||0; ME.petStyles=f.petStyles||{};
     savedFarmState=f.farmState||null;

@@ -109,9 +109,9 @@
         case "leaderboard":
           return ok({ users: unwrap(await client.rpc("get_leaderboard")) || [] });
         case "getFarm":
-          return ok(unwrap(await client.rpc("get_farm")));
+          return ok(unwrap(await client.rpc(p.farmStage===2?"zoo_get_farm":"get_farm")));
         case "saveFarmState": {
-          const farmState = unwrap(await client.rpc("save_farm_state", { p_state: p.state || {} }));
+          const farmState = unwrap(await client.rpc(p.farmStage===2?"zoo_save_farm_state":"save_farm_state", { p_state: p.state || {} }));
           return ok({ farmState });
         }
         case "getQuestions":
@@ -123,10 +123,10 @@
         case "buyFood": {
           const type = action === "buyPet" ? "pets" : action === "buyDecor" ? "decor" : "food";
           const id = action === "buyPet" ? p.petId : action === "buyDecor" ? p.decorId : p.foodId;
-          return ok(unwrap(await client.rpc("purchase_item", { p_type: type, p_item_id: id })));
+          return ok(unwrap(await client.rpc(p.farmStage===2?"zoo_purchase_item":"purchase_item", { p_type: type, p_item_id: id })));
         }
         case "feedPet":
-          return ok(unwrap(await client.rpc("feed_pet", { p_pet_key: p.petKey, p_accessory: p.accessory })));
+          return ok(unwrap(await client.rpc(p.farmStage===2?"zoo_feed_pet":"feed_pet", { p_pet_key: p.petKey, p_accessory: p.accessory })));
         case "completeMission":
           return ok(unwrap(await client.rpc("complete_mission", { p_mission_id: p.missionId, p_photo: p.photo || null })));
         case "adminAuth": {
