@@ -108,6 +108,15 @@ function buildTree(t){
   if(hard){add(crown,new THREE.SphereGeometry(.82*scale,12,9),crownColors[1],[-1.05*scale,.65,0]);add(crown,new THREE.SphereGeometry(.82*scale,12,9),crownColors[2],[1.05*scale,.62,0]);}
   const stars=hard?3:medium?2:1,fruitColor=hard?0xffd34e:medium?0xff8f5c:0xffcf58;
   for(let i=0;i<stars;i++)add(crown,new THREE.SphereGeometry(.16*scale,10,8),fruitColor,[(i-(stars-1)/2)*.72*scale,.35+(i%2)*.42,1.08*scale]);
+  const points=t.score, label=points>0&&points<=5?"★".repeat(points):"★ × "+points;
+  const badge=document.createElement("canvas");badge.height=48;
+  const ctx=badge.getContext("2d");ctx.font="bold 32px sans-serif";
+  badge.width=Math.ceil(ctx.measureText(label).width)+20;ctx.font="bold 32px sans-serif";
+  ctx.fillStyle="#fff4cb";ctx.fillRect(0,0,badge.width,48);
+  ctx.fillStyle="#75491d";ctx.textBaseline="middle";ctx.fillText(label,10,25);
+  const map=new THREE.CanvasTexture(badge);map.colorSpace=THREE.SRGBColorSpace;
+  const sign=new THREE.Sprite(new THREE.SpriteMaterial({map}));sign.position.y=6*scale;
+  sign.scale.set(badge.width/48*.85,.85,1);g.add(sign);
   return g;
 }
 function buildHouse(d){
@@ -349,7 +358,7 @@ function enterFarm(){
 function leaveFarm(){entered=false;setActive(false,false);}
 function render(state){
   if(!active||!renderer||!state?.active)return;resize();
-  const signature=JSON.stringify([state.trees.map(t=>[t.id,t.alive,t.difficulty,t.rainbow]),state.decors]);if(signature!==staticSignature){staticSignature=signature;rebuildStatic(state);}
+  const signature=JSON.stringify([state.trees.map(t=>[t.id,t.alive,t.difficulty,t.score,t.rainbow]),state.decors]);if(signature!==staticSignature){staticSignature=signature;rebuildStatic(state);}
   updateDynamic(state);
   const water=staticGroup.getObjectByName("pond-water");if(water&&!reduced){water.position.y=.28+Math.sin(state.t*.035)*.035;water.scale.z=1+Math.sin(state.t*.025)*.008;}
   if(!reduced){

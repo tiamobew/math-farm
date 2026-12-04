@@ -1512,7 +1512,7 @@ function farmItemLook(item,looks){
 function farm3DState(){
   return {active:farmActive,t:farmT,player:player?{x:player.x,y:player.y,dir:player.dir,color:ME?.color||"#4a90ff",type:ME?.charType||"cloud",
       tx:player.tx,ty:player.ty,pend:player.pend}:null,
-    trees:trees.map((o,i)=>({id:i,x:o.x,y:o.y,alive:o.alive,rainbow:rainbowFarm,score:Number(o.q?.score)||1,difficulty:questionDifficulty(o.q)})),
+    trees:trees.map((o,i)=>({id:i,x:o.x,y:o.y,alive:o.alive,rainbow:rainbowFarm,score:Number(o.q?.score??0),difficulty:questionDifficulty(o.q)})),
     animals:animals.map(o=>({key:o.key,type:o.type,x:o.x,y:o.y,dir:o.dir,phase:o.phase,
       walking:o.pause<=0,icon:rainbowFarm?rainbowPets[o.type]?.[1]:null,
       accessory:ME?.petStyles?.[o.key]||"",cuteUntil:o.cuteUntil||0,cuteKind:o.cuteKind||"heart"})),
@@ -2113,8 +2113,9 @@ function drawTree(x,t,hi){ const s=depth(t.y), tx=t.x, ty=t.y, level=questionDif
   x.fillStyle="rgba(13,73,34,.28)"; el(x,tx+R*.22,fy+R*.62,R*.65,R*.22); x.fill();
   x.fillStyle="rgba(255,255,255,.24)"; el(x,tx-R*.28,fy-R*.55,R*.28,R*.16); x.fill();
   x.font=`900 ${Math.round(13*s)}px 'Mali',sans-serif`;x.textAlign="center";x.textBaseline="middle";
-  const badgeW=(22+style.stars*12)*s; x.fillStyle="rgba(255,255,255,.9)";rr(x,tx-badgeW/2,fy-R-13*s,badgeW,20*s,10*s);x.fill();
-  x.fillStyle=style.edge;x.fillText("★".repeat(style.stars),tx,fy-R-3*s);
+  const points=Number(t.q?.score??0),label=points>0&&points<=5?"★".repeat(points):"★ × "+points;
+  const badgeW=x.measureText(label).width+16*s; x.fillStyle="rgba(255,255,255,.9)";rr(x,tx-badgeW/2,fy-R-13*s,badgeW,20*s,10*s);x.fill();
+  x.fillStyle=style.edge;x.fillText(label,tx,fy-R-3*s);
   if(hi){ x.font=`${Math.round(30*s)}px serif`; x.textAlign="center"; x.textBaseline="alphabetic";
     x.fillText("🪓",tx+R+8*s,fy-Math.sin(farmT/6)*3); } }
 function animalTypeScale(type){
