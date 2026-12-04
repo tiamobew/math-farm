@@ -7,7 +7,7 @@ window.rainbowPetPortrait = (() => {
     if (portraits.has(key)) return portraits.get(key);
     const canvas=document.createElement("canvas");
     canvas.width=canvas.height=160;
-    const c=canvas.getContext("2d"), coat=tint||coats[type], ink="#463540";
+    const c=canvas.getContext("2d"), coat=tint||(type==="duck"?"#92a7c9":coats[type]), ink="#463540";
     function oval(x,y,w,h,fill,rotation=0,outline=false){
       c.beginPath();c.ellipse(x,y,w,h,rotation,0,Math.PI*2);c.fillStyle=fill;c.fill();
       if(outline){c.strokeStyle=ink;c.lineWidth=2.8;c.stroke();}
@@ -19,7 +19,7 @@ window.rainbowPetPortrait = (() => {
       const tall=type==="chicken"||type==="cow", dark=type==="duck";
       for(const side of [-1,1]){
         const ex=80+side*(tall?20:33), ey=tall?40:59, tilt=side*(tall?.19:.48);
-        oval(ex,ey,tall?10:15,tall?27:18,dark?ink:coat,tilt,true);
+        oval(ex,dark?78:ey,dark?27:tall?10:15,dark?31:tall?27:18,coat,tilt,true);
         if(!dark)oval(ex,ey,5,tall?17:10,"#efabba",tilt);
       }
     }
@@ -38,11 +38,11 @@ window.rainbowPetPortrait = (() => {
     if(type==="pug"||type==="pig")oval(80,96,20,12,"#fff1df");
     for(const side of [-1,1]){
       const ex=80+side*17;
-      if(type==="duck")oval(ex,84,13,14,ink,side*.3);
       oval(ex,84,6,7,"#392e3c");oval(ex-1.8,81.5,2.4,2.4,"white");
       oval(80+side*29,94,6.8,3.6,"#f5a7b3");
     }
     oval(80,91,4,2.8,ink);
+    if(type==="duck")oval(81,104,8,19,coat,-.12,true);
     c.beginPath();c.moveTo(72,96);c.quadraticCurveTo(76,101,80,96);
     c.quadraticCurveTo(84,101,88,96);c.strokeStyle=ink;c.lineWidth=2;c.lineCap="round";c.stroke();
     if(type==="pig"||type==="pug"){

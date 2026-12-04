@@ -1481,7 +1481,7 @@ const keys={};
 const reduceFarmMotion=matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const rainbowPets={
-  chicken:["กระต่ายปุยเมฆ","🐰"],duck:["แพนด้าน้อย","🐼"],fish:["วาฬน้อย","🐳"],
+  chicken:["กระต่ายปุยเมฆ","🐰"],duck:["ช้างหูพัด","🐘"],fish:["วาฬน้อย","🐳"],
   pig:["ม้าลายจิ๋ว","🦓"],cow:["ยีราฟน้อย","🦒"],pug:["ลูกเสือแก้มกลม","🐯"]
 };
 const rainbowDecor={
@@ -1707,7 +1707,7 @@ function cvPt(clientX,clientY){ const c=document.getElementById("island"),r=c.ge
 function decorHitRadius(d){return d.type==="house"?58:d.type==="fountain"?38:d.type==="fence"?30:d.type==="statue"?28:24;}
 function draggableAt(p){
   let best=null,bestD=Infinity;
-  animals.forEach((a,i)=>{const r=30*animalTypeScale(a.type),d=Math.hypot(a.x-p.x,a.y-(p.y-14));if(d<r&&d<bestD){best={kind:"animal",index:i};bestD=d;}});
+  animals.forEach((a,i)=>{const s=depth(a.y)*animalTypeScale(a.type),r=Math.max(18,27*s),d=Math.hypot(a.x-p.x,a.y-24*s-p.y);if(d<r&&d<bestD){best={kind:"animal",index:i};bestD=d;}});
   decors.forEach((d,i)=>{const dist=Math.hypot(d.x-p.x,d.y-p.y);if(dist<decorHitRadius(d)&&dist<bestD){best={kind:"decor",index:i};bestD=dist;}});
   return best;
 }
@@ -2117,7 +2117,10 @@ function drawTree(x,t,hi){ const s=depth(t.y), tx=t.x, ty=t.y, level=questionDif
   x.fillStyle=style.edge;x.fillText("★".repeat(style.stars),tx,fy-R-3*s);
   if(hi){ x.font=`${Math.round(30*s)}px serif`; x.textAlign="center"; x.textBaseline="alphabetic";
     x.fillText("🪓",tx+R+8*s,fy-Math.sin(farmT/6)*3); } }
-function animalTypeScale(type){return ({fish:.62,duck:.78,chicken:.86,pug:.92,pig:1.04,sheep:1.08,cow:1.28})[type]||1;}
+function animalTypeScale(type){
+  if(rainbowFarm)return ({chicken:.65,pug:1,pig:1.18,fish:1.25,cow:1.52,duck:1.8})[type]||1;
+  return ({fish:.62,duck:.78,chicken:.86,pug:.92,pig:1.04,sheep:1.08,cow:1.28})[type]||1;
+}
 function drawAnimal(x,a,index){ const s=depth(a.y)*animalTypeScale(a.type), mv=a.pause<=0;
   const bounce=reduceFarmMotion?0:mv?Math.sin(farmT*.28+a.phase)*1.25:Math.sin(farmT*.045+a.phase)*.55;
   const squash=reduceFarmMotion?1:mv?1+Math.sin(farmT*.28+a.phase)*.025:1;

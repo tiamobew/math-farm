@@ -198,8 +198,8 @@ function animalColor(type,accessory){
   return ({cow:0xf2eee2,pug:0xd9aa74,pig:0xf49ab2,chicken:0xf0a13b,duck:0xf7d74e,fish:0x3bbdd3,sheep:0xf0eadf,rabbit:0xe6d7d3})[type]||0xe49a54;
 }
 function zooAnimal(g,type,style){
-  const giraffe=type==="cow",zebra=type==="pig",tiger=type==="pug",panda=type==="duck",rabbit=type==="chicken";
-  const coat=style?.startsWith("color_")?animalColor(type,style):giraffe?0xffbd44:rabbit?0xffc3cf:zebra||panda?0xfff4e5:tiger?0xff9034:0x47bde6;
+const giraffe=type==="cow",zebra=type==="pig",tiger=type==="pug",elephant=type==="duck",rabbit=type==="chicken";
+  const coat=style?.startsWith("color_")?animalColor(type,style):giraffe?0xffbd44:rabbit?0xffc3cf:elephant?0x93a7c6:zebra?0xfff4e5:tiger?0xff9034:0x47bde6;
   const dark=giraffe?0xb57540:0x493e42;
   function oval(parent,color,x,y,z,w,h,d){
     const part=new THREE.Mesh(new THREE.SphereGeometry(1,24,18),
@@ -216,8 +216,8 @@ function zooAnimal(g,type,style){
     g.userData.legs=[];
     for(const x of [-.67,.67])for(const z of [-.34,.34]){
       const limb=new THREE.Group();limb.position.set(x,leg+.2,z);g.add(limb);
-      oval(limb,panda?dark:coat,0,-leg/2,0,.19,leg*.64,.2);
-      oval(limb,panda?dark:coat,.10,-leg,0,.32,.18,.24);
+      oval(limb,coat,0,-leg/2,0,.19,leg*.64,.2);
+      oval(limb,coat,.10,-leg,0,.32,.18,.24);
       oval(limb,0xef98ae,.23,-leg+.01,Math.sign(z)*.17,.135,.078,.065);g.userData.legs.push(limb);
     }
   }
@@ -233,13 +233,13 @@ function zooAnimal(g,type,style){
   if(aquatic)for(const s of [-1,1])oval(g,coat,0,bodyY-.16,s*.66,.38,.14,.24);
   oval(g,coat,.83,h,0,.73,.68,.66);
   oval(g,0xecd7bd,1.42,h-.16,0,.32,.24,.42);
-  oval(g,dark,1.7,h-.08,0,.105,.082,.14);
+  if(elephant)oval(g,coat,1.59,h-.42,0,.18,.49,.19);else oval(g,dark,1.7,h-.08,0,.105,.082,.14);
   for(const s of [-1,1]){
     if(!aquatic){
-      oval(g,panda?dark:coat,.68,h+.49,s*.36,.19,rabbit?.54:.25,.17);
+      oval(g,coat,.68,h+.49,s*.36,.19,rabbit?.54:.25,.17);
       if(giraffe)oval(g,dark,.89,h+.65,s*.17,.085,.21,.09);
     }
-    if(panda)oval(g,dark,1.12,h+.08,s*.55,.23,.21,.09);
+    if(elephant)oval(g,coat,.57,h+.05,s*.60,.47,.53,.15);
     oval(g,0x332c30,1.19,h+.09,s*.565,.086,.096,.075);
     oval(g,0xfff6e5,1.22,h+.125,s*.621,.024,.026,.016);
     oval(g,0xe5b6a5,1.14,h-.11,s*.588,.105,.055,.033);
@@ -254,6 +254,7 @@ function buildAnimal(a){
   g.userData.animalKey=a.key;
   if(a.icon){
     zooAnimal(g,a.type,a.accessory);
+    g.scale.setScalar(({chicken:.59,pug:.94,pig:1.14,fish:1.24,cow:1.35,duck:1.68})[a.type]||1);
     addAccessory(g,a.accessory,g.userData.wearAnchor);
     return g;
   }
