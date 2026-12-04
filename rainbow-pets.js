@@ -2,11 +2,12 @@
 window.rainbowPetPortrait = (() => {
   const portraits = new Map();
   const coats = {chicken:"#fff0ed",duck:"#fff9eb",fish:"#99d8f3",pig:"#d9a075",cow:"#ffdfbf",pug:"#ffab78"};
-  return type => {
-    if (portraits.has(type)) return portraits.get(type);
+  return (type,tint) => {
+    const key=type+(tint||"");
+    if (portraits.has(key)) return portraits.get(key);
     const canvas=document.createElement("canvas");
     canvas.width=canvas.height=160;
-    const c=canvas.getContext("2d"), coat=coats[type], ink="#594553";
+    const c=canvas.getContext("2d"), coat=tint||({pig:"#fff7e7",cow:"#fbd381",pug:"#f9aa64"})[type]||coats[type], ink="#594553";
     function oval(x,y,w,h,fill,rotation=0,outline=false){
       c.beginPath();c.ellipse(x,y,w,h,rotation,0,Math.PI*2);c.fillStyle=fill;c.fill();
       if(outline){c.strokeStyle=ink;c.lineWidth=2.8;c.stroke();}
@@ -39,7 +40,13 @@ window.rainbowPetPortrait = (() => {
     oval(80,91,4,2.8,ink);
     c.beginPath();c.moveTo(72,96);c.quadraticCurveTo(76,101,80,96);
     c.quadraticCurveTo(84,101,88,96);c.strokeStyle=ink;c.lineWidth=2;c.lineCap="round";c.stroke();
-    if(type==="pig"){c.fillStyle="#fff9ed";c.fillRect(78,99,5,5);}
-    portraits.set(type,canvas);return canvas;
+    if(type==="pig"||type==="pug"){
+      for(const side of [-1,1])for(let i=0;i<2;i++)oval(80+side*(31-i*3),70+i*8,6,1.9,ink,-side*.34);
+      for(let i=-1;i<=1;i++)oval(80+i*9,59,2.2,6-i*i,ink,i*.24);
+    }
+    if(type==="cow"){
+      for(const side of [-1,1]){oval(80+side*11,47,3,8,"#b47a4d");oval(80+side*11,39,4,4,"#916044");oval(80+side*30,72,5,4,"#cb985d");}
+    }
+    portraits.set(key,canvas);return canvas;
   };
 })();

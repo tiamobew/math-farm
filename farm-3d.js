@@ -72,8 +72,8 @@ function init(){
 function buildBase(){
   const meadow=add(staticGroup,new THREE.PlaneGeometry(100,100),0x72b958,[0,-1.31,10],[1,1,1],[-Math.PI/2,0,0]); meadow.receiveShadow=true;
   const ground=roundedBox(51,1.1,29,1.25,0x69b950); ground.position.set(0,-.72,-1); staticGroup.add(ground);
-  add(staticGroup,new THREE.PlaneGeometry(20.7,23.5),0x71bd55,[-11.8,.02,.5],[1,1,1],[-Math.PI/2,0,0]);
-  add(staticGroup,new THREE.PlaneGeometry(21,23.5),0x91d862,[11.5,.025,.5],[1,1,1],[-Math.PI/2,0,0]);
+  add(staticGroup,new THREE.PlaneGeometry(20.7,23.5),0xead29e,[-11.8,.02,.5],[1,1,1],[-Math.PI/2,0,0]);
+  add(staticGroup,new THREE.PlaneGeometry(21,23.5),0xf2dcab,[11.5,.025,.5],[1,1,1],[-Math.PI/2,0,0]);
   const path=add(staticGroup,new THREE.PlaneGeometry(3.7,23),0xe0bd73,[.2,.04,2.5],[1,1,1],[-Math.PI/2,0,-.05]); path.receiveShadow=true;
   const pond=roundedBox(18.3,.28,6.55,.7,0xd9c58c); pond.position.copy(mapPoint(680,502)); pond.position.y=.08; staticGroup.add(pond);
   const water=roundedBox(17.4,.22,5.8,.58,colors.water); water.position.copy(pond.position);water.position.y=.28;water.name="pond-water";staticGroup.add(water);
@@ -337,7 +337,7 @@ function setActive(next,remember=true){
 function enterFarm(){
   entered=true; const ok=init(); if(button){button.disabled=!ok;button.title=ok?"สลับมุมมองฟาร์ม 2D และ 3D":"เครื่องนี้ไม่รองรับ WebGL 2 หรือเปิดโหมดลดการเคลื่อนไหว";}
   let pref="";try{pref=localStorage.getItem("math_farm_view")||"";}catch(_){}
-  const desktop=matchMedia("(min-width: 760px)").matches; setActive(ok&&(pref==="3d"||(!pref&&desktop)),false);
+  setActive(ok&&pref==="3d",false);
 }
 function leaveFarm(){entered=false;setActive(false,false);}
 function render(state){
