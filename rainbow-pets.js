@@ -1,13 +1,13 @@
 // Shared transparent portraits for the canvas farm and the 3D billboards.
 window.rainbowPetPortrait = (() => {
   const portraits = new Map();
-  const coats = {chicken:"#fff0ed",duck:"#fff9eb",fish:"#99d8f3",pig:"#d9a075",cow:"#ffdfbf",pug:"#ffab78"};
+  const coats = {chicken:"#ffc6ce",duck:"#fff8e7",fish:"#49bee9",pig:"#fff1df",cow:"#ffc34e",pug:"#ff983d"};
   return (type,tint) => {
     const key=type+(tint||"");
     if (portraits.has(key)) return portraits.get(key);
     const canvas=document.createElement("canvas");
     canvas.width=canvas.height=160;
-    const c=canvas.getContext("2d"), coat=tint||({pig:"#fff7e7",cow:"#fbd381",pug:"#f9aa64"})[type]||coats[type], ink="#594553";
+    const c=canvas.getContext("2d"), coat=tint||coats[type], ink="#463540";
     function oval(x,y,w,h,fill,rotation=0,outline=false){
       c.beginPath();c.ellipse(x,y,w,h,rotation,0,Math.PI*2);c.fillStyle=fill;c.fill();
       if(outline){c.strokeStyle=ink;c.lineWidth=2.8;c.stroke();}
@@ -24,8 +24,13 @@ window.rainbowPetPortrait = (() => {
       }
     }
     oval(80,112,34,23,coat,0,true);
-    oval(58,131,12,7,type==="duck"?ink:coat,-.1,true);
-    oval(101,131,12,7,type==="duck"?ink:coat,.1,true);
+    for(const side of [-1,1]){
+      const px=80+side*22, paw=type==="duck"?ink:coat;
+      oval(px,129,10,14,paw,side*.13,true);
+      oval(px+side*3,141,15,10,paw,side*.13,true);
+      oval(px+side*3,143,7,4,"#f594ab");
+      for(const dx of [-5,0,5])oval(px+side*3+dx,137,1.8,2,"#ffcbd1");
+    }
     const fur=c.createLinearGradient(0,45,0,115);
     fur.addColorStop(0,"#fff7ee");fur.addColorStop(.45,coat);fur.addColorStop(1,coat);
     oval(80,83,type==="fish"?49:42,35,fur,0,true);
