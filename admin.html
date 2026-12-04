@@ -278,6 +278,14 @@
     <!-- QUESTIONS (โจทย์คณิตของเกมเลี้ยงสัตว์) -->
     <div class="pane" id="pane-questions">
       <div class="card">
+        <label for="q_stage">คลังคำถาม</label>
+        <select id="q_stage" onchange="renderQuestionEditor()">
+          <option value="1">ด่าน 1 · ฟาร์มปกติ</option>
+          <option value="2">ด่าน 2 · ฟาร์มสายรุ้ง</option>
+        </select>
+        <button id="q_clear" class="btn sm danger" onclick="clearQuestionStage()">ล้างทั้งหมดในคลังนี้</button>
+      </div>
+      <div class="card">
         <h2>เพิ่มโจทย์ (ทีละข้อ)</h2>
         <p class="muted" style="margin:6px 0 10px">พิมพ์คำถามและคำตอบในช่องแยกกัน แล้วกดปุ่ม “เพิ่มโจทย์” ด้านล่าง</p>
         <label>คำถาม</label>
@@ -399,7 +407,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="./supabase-config.js"></script>
-<script src="./supabase-api.js?v=20260812-pet-food"></script>
+<script src="./supabase-api.js?v=question-stages"></script>
 <script>
 /* ====== CONFIG (ให้ตรงกับ index.html) ====== */
 const CONFIG = { GAS_URL: "" }; // GitHub Pages: ใช้ localStorage ร่วมกับ index.html
@@ -519,9 +527,13 @@ function offlineAdmin(action,p){
     }
     case "adminBulkAddQuestions":{ const q=DB.questions(); const now=Date.now();
       (p.items||[]).forEach((it,i)=>q.push({id:"q"+(now+i),question:String(it.question),answer:String(it.answer),
-        score:validReward(it.score,1),coins:validReward(it.coins,25),subject:it.subject||"คณิตศาสตร์"}));
+        score:validReward(it.score,1),coins:validReward(it.coins,25),subject:it.subject||"คณิตศาสตร์",farm_stage:it.farm_stage}));
       DB.setQuestions(q); return {ok:true,added:(p.items||[]).length}; }
     case "adminDeleteQuestion":{ DB.setQuestions(DB.questions().filter(x=>x.id!==p.id)); return {ok:true}; }
+    case "adminClearQuestionStage":{
+      DB.setQuestions(DB.questions().filter(q=>Number(q.farm_stage||1)!==p.stage));
+      return {ok:true};
+    }
     case "adminLog": return {ok:true,log:DB.log()};
     case "adminActivity":{
       const rows=[]; Object.entries(DB.daily()).forEach(([username,data])=>Object.entries(data.logins||{}).forEach(([date,loginCount])=>{
@@ -713,12 +725,24 @@ function fillSubjectControls(){
   if(filt){ const cur=filt.value; filt.innerHTML=`<option value="">ทุกวิชา</option>`+subs.map(s=>`<option>${esc(s)}</option>`).join("");
     filt.value=cur; }
 }
+function selectedQuestionStage(){ return Number(document.getElementById("q_stage").value); }
+async function clearQuestionStage(){
+  const stage=selectedQuestionStage(), button=document.getElementById("q_clear");
+  if(!confirm(`ล้างโจทย์ทั้งหมดในคลังด่าน ${stage} รวมข้อที่ไม่อยู่ในตัวกรองปัจจุบันหรือไม่?`))return;
+  button.disabled=true;
+  try{
+    const r=await api("adminClearQuestionStage",{stage});
+    if(!r.ok)return alert(r.error||"ล้างคลังไม่สำเร็จ");
+    await refreshAll();
+  }finally{ button.disabled=false; }
+}
 function renderQuestionEditor(){
   fillSubjectControls();
-  const cnt=document.getElementById("q_count"); if(cnt) cnt.textContent=QUESTIONS.length;
+  const bank=QUESTIONS.filter(q=>Number(q.farm_stage||1)===selectedQuestionStage());
+  const cnt=document.getElementById("q_count"); if(cnt) cnt.textContent=bank.length;
   const q=(document.getElementById("q_search")?.value||"").toLowerCase();
   const subj=document.getElementById("q_subjectFilter")?.value||"";
-  const list=QUESTIONS.filter(x=>(!subj||(x.subject||"คณิตศาสตร์")===subj) && (!q||(x.question+" "+x.answer).toLowerCase().includes(q)));
+  const list=bank.filter(x=>(!subj||(x.subject||"คณิตศาสตร์")===subj) && (!q||(x.question+" "+x.answer).toLowerCase().includes(q)));
   document.getElementById("questionEditor").innerHTML=list.map(q=>`
     <div class="mrow"><span class="ic">❓</span>
       <span class="t">${esc(q.question)} <span class="muted">= ${esc(q.answer)}</span>
@@ -728,13 +752,15 @@ function renderQuestionEditor(){
       <button class="btn sm danger" onclick='delQuestion(${jsArg(q.id)})'>ลบ</button></div>`).join("")
     || "<p class='muted'>ไม่พบโจทย์ในเงื่อนไขนี้</p>";
 }
-async function doImport(items,statusId){
+async function doImport(items,statusId,stage=selectedQuestionStage()){
   const el=document.getElementById(statusId);
   if(!items.length){ el.textContent="ไม่พบข้อมูลที่ถูกต้อง"; return; }
   el.textContent="กำลังนำเข้า "+items.length+" ข้อ...";
-  const r=await api("adminBulkAddQuestions",{items});
+  const r=await api("adminBulkAddQuestions",{items:items.map(q=>({...q,farm_stage:stage}))});
+  if(!r.ok){el.textContent=r.error||"นำเข้าไม่สำเร็จ";return false;}
   el.textContent="นำเข้าแล้ว "+(r.added||items.length)+" ข้อ ✔";
   refreshAll();
+  return true;
 }
 function rowsToItems(rows){
   const items=[];
@@ -769,8 +795,7 @@ async function bulkAddQuestions(){
   const raw=document.getElementById("q_bulk").value.trim();
   if(!raw){ document.getElementById("bulkMsg").textContent=""; return; }
   const rows=raw.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map(l=>l.split(/\s*[|,]\s*/));
-  await doImport(rowsToItems(rows),"bulkMsg");
-  document.getElementById("q_bulk").value="";
+  if(await doImport(rowsToItems(rows),"bulkMsg"))document.getElementById("q_bulk").value="";
 }
 /* ---- นำเข้าไฟล์ CSV ---- */
 function parseCSV(text){
@@ -786,9 +811,10 @@ function parseCSV(text){
   return rows;
 }
 function importCsv(e){ const f=e.target.files[0]; if(!f) return;
+  const stage=selectedQuestionStage();
   document.getElementById("csvMsg").textContent="กำลังอ่านไฟล์...";
   const rd=new FileReader();
-  rd.onload=()=>{ doImport(rowsToItems(parseCSV(rd.result)),"csvMsg"); e.target.value=""; };
+  rd.onload=()=>{ doImport(rowsToItems(parseCSV(rd.result)),"csvMsg",stage); e.target.value=""; };
   rd.onerror=()=>{ document.getElementById("csvMsg").textContent="อ่านไฟล์ไม่สำเร็จ"; };
   rd.readAsText(f,"utf-8"); }
 function downloadCsvTemplate(){
@@ -805,7 +831,8 @@ async function addQuestion(){
   const score=validReward(document.getElementById("nq_score").value,1);
   const coins=validReward(document.getElementById("nq_coins").value,25);
   if(!question||!answer) return alert("กรอกโจทย์และคำตอบ");
-  await api("adminSaveQuestion",{question:{id:"q"+Date.now(),question,answer,score,coins,subject}});
+  const r=await api("adminSaveQuestion",{question:{id:"q"+Date.now(),question,answer,score,coins,subject,farm_stage:selectedQuestionStage()}});
+  if(!r.ok)return alert(r.error||"เพิ่มโจทย์ไม่สำเร็จ");
   document.getElementById("nq_question").value=""; document.getElementById("nq_answer").value="";
   document.getElementById("nq_score").value="1"; document.getElementById("nq_coins").value="25"; refreshAll();
 }

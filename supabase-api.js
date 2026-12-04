@@ -187,7 +187,7 @@
           return ok();
         case "adminListQuestions": {
           await requireAdmin();
-          const rows = unwrap(await client.from("questions").select("id,question,answer,score,coins,subject").eq("active", true).order("sort_order"));
+          const rows = unwrap(await client.from("questions").select("id,question,answer,score,coins,subject,farm_stage").eq("active", true).order("sort_order"));
           return ok({ questions: rows || [] });
         }
         case "adminSaveQuestion":
@@ -199,7 +199,7 @@
             id: `q${stamp + i}`, question: String(q.question), answer: String(q.answer),
             score: Number.isFinite(Number(q.score)) ? Math.max(0, Math.round(Number(q.score))) : 1,
             coins: Number.isFinite(Number(q.coins)) ? Math.max(0, Math.round(Number(q.coins))) : 25,
-            subject: q.subject || "คณิตศาสตร์", active: true
+            subject: q.subject || "คณิตศาสตร์", farm_stage: q.farm_stage, active: true
           }));
           if (rows.length) unwrap(await client.from("questions").insert(rows));
           return ok({ added: rows.length });
@@ -207,6 +207,12 @@
         case "adminDeleteQuestion":
           unwrap(await client.from("questions").update({ active: false }).eq("id", p.id));
           return ok();
+        case "adminClearQuestionStage": {
+          await requireAdmin();
+          if (![1, 2].includes(p.stage)) return fail("กรุณาเลือกด่าน 1 หรือ 2");
+          unwrap(await client.from("questions").update({ active: false }).eq("farm_stage", p.stage).eq("active", true));
+          return ok();
+        }
         case "adminListShop": {
           const rows = unwrap(await client.from("shop_items").select("type,id,name,emoji,price").order("type").order("sort_order"));
           return ok({ shop: rows || [] });

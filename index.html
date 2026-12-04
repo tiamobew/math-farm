@@ -639,6 +639,7 @@
     <div class="hudTop">
       <div class="hudGroup">
         <button class="btn ghost sm" onclick="exitFarm()">◀ กลับ</button>
+        <span class="coinChip" id="farmStageBadge" hidden>🌈 ด่าน 2</span>
         <select id="subjectSel" class="subjectSel" onchange="setSubject(this.value)" title="เลือกวิชาที่จะฝึก"></select>
       </div>
       <div class="hudGroup">
@@ -676,6 +677,7 @@
         <button id="stab-food" onclick="shopTab('food')">🥕 อาหารสัตว์</button>
         <button id="stab-decor" onclick="shopTab('decor')">🏠 ของตกแต่ง</button>
       </div>
+      <p id="farmStageProgress" role="status"></p>
       <div class="shopGrid" id="shopGrid"></div>
       <button class="btn ghost" style="width:100%;margin-top:14px" onclick="closeShop()">ปิด</button>
     </div>
@@ -758,7 +760,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="./supabase-config.js"></script>
-<script src="./supabase-api.js?v=20260812-pet-food"></script>
+<script src="./supabase-api.js?v=question-stages"></script>
 <script>
 /* ======================================================================
    CONFIG — วางลิงก์ Google Apps Script ที่ deploy แล้วตรงนี้เพื่อใช้งานจริง
@@ -1100,7 +1102,7 @@ function offlineApi(action,p){
       u.coins-=it.price; u.decor=u.decor||{}; u.decor[it.id]=(u.decor[it.id]||0)+1; DB.setUsers(users);
       return {ok:true,coins:u.coins,decor:u.decor}; }
     case "getQuestions":{
-      return {ok:true,questions:DB.questions().map(q=>({id:q.id,question:q.question,score:Number.isFinite(Number(q.score))?Number(q.score):1,coins:Number.isFinite(Number(q.coins))?Number(q.coins):25,subject:q.subject||"คณิตศาสตร์"}))}; }
+      return {ok:true,questions:DB.questions().map(q=>({id:q.id,question:q.question,score:Number.isFinite(Number(q.score))?Number(q.score):1,coins:Number.isFinite(Number(q.coins))?Number(q.coins):25,subject:q.subject||"คณิตศาสตร์",farm_stage:q.farm_stage||1}))}; }
     case "answerQuestion":{
       const u=find(p.username); if(!u) return {ok:false,error:"ไม่พบผู้ใช้"};
       const q=DB.questions().find(x=>x.id===p.questionId); if(!q) return {ok:false,error:"ไม่พบคำถาม"};
@@ -1474,13 +1476,43 @@ let sessionChops=0, sessionStartCoins=0;   // สรุปผลรอบกา�
 const keys={};
 const reduceFarmMotion=matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+const rainbowPets={
+  chicken:["กระต่ายปุยเมฆ","🐰"],duck:["แพนด้าน้อย","🐼"],fish:["วาฬน้อย","🐳"],
+  pig:["บีเวอร์น้อย","🦫"],cow:["อัลปากาสายรุ้ง","🦙"],pug:["จิ้งจอกแก้มแดง","🦊"]
+};
+const rainbowDecor={
+  fence:["รั้วลูกกวาด","🍭"],flower:["สวนทานตะวัน","🌻"],statue:["คริสตัลวิเศษ","💎"],
+  fountain:["บ่อน้ำสายรุ้ง","🌈"],house:["บ้านเห็ด","🍄"]
+};
+let rainbowFarm=false;
+function updateFarmStage(announce=false){
+  const wasRainbow=rainbowFarm;
+  const owned=[...PETS.map(p=>Number(ME.pets?.[p.id])>0),...DECOR.map(d=>Number(ME.decor?.[d.id])>0)];
+  const count=owned.filter(Boolean).length;
+  rainbowFarm=PETS.length>0&&DECOR.length>0&&count===owned.length;
+  const label=rainbowFarm?"🌈 ด่าน 2 · ฟาร์มสายรุ้ง":`ด่าน 1 · ซื้อสัตว์และของตกแต่งอย่างละ 1 ชิ้น (${count}/${owned.length})`;
+  document.getElementById("farmStageProgress").textContent=label;
+  const badge=document.getElementById("farmStageBadge");
+  badge.hidden=!rainbowFarm;
+  if(announce&&!wasRainbow&&rainbowFarm){
+    currentSubject="";
+    fillSubjects();
+    setSubject("");
+    toast(label,3500);
+  }
+}
+function farmItemLook(item,looks){
+  const look=rainbowFarm&&looks[item.id];
+  return look?{...item,name:look[0],emoji:look[1]}:item;
+}
 function farm3DState(){
   return {active:farmActive,t:farmT,player:player?{x:player.x,y:player.y,dir:player.dir,color:ME?.color||"#4a90ff",type:ME?.charType||"cloud",
       tx:player.tx,ty:player.ty,pend:player.pend}:null,
-    trees:trees.map((o,i)=>({id:i,x:o.x,y:o.y,alive:o.alive,score:Number(o.q?.score)||1,difficulty:questionDifficulty(o.q)})),
+    trees:trees.map((o,i)=>({id:i,x:o.x,y:o.y,alive:o.alive,rainbow:rainbowFarm,score:Number(o.q?.score)||1,difficulty:questionDifficulty(o.q)})),
     animals:animals.map(o=>({key:o.key,type:o.type,x:o.x,y:o.y,dir:o.dir,phase:o.phase,
+      icon:rainbowFarm?rainbowPets[o.type]?.[1]:null,
       accessory:ME?.petStyles?.[o.key]||"",cuteUntil:o.cuteUntil||0,cuteKind:o.cuteKind||"heart"})),
-    decors:decors.map((o,i)=>({id:i,...o})),pond:{...POND},woodZone:{...WOOD_ZONE},homeZone:{...HOME_ZONE}};
+    decors:decors.map((o,i)=>({id:i,...o,icon:rainbowFarm?rainbowDecor[o.type]?.[1]:null})),pond:{...POND},woodZone:{...WOOD_ZONE},homeZone:{...HOME_ZONE}};
 }
 window.getMathFarm3DState=farm3DState;
 window.handleMathFarm3DAction=({x,y,animalKey,decorId,treeId,drag}={})=>{
@@ -1505,8 +1537,9 @@ function toggleFarmView(){
 
 /* สุ่มโจทย์แบบ shuffle-bag + บันทึกรอบที่ใช้แล้ว: ไม่ซ้ำจนกว่าจะครบคลัง แม้รีโหลดหน้า */
 let qBag=[], lastQId=null, currentSubject="", questionCycles={};
-function activeQ(){ return currentSubject? QUESTIONS.filter(q=>(q.subject||"คณิตศาสตร์")===currentSubject) : QUESTIONS; }
-function questionCycleKey(){ return currentSubject||"*"; }
+function stageQuestions(){ return QUESTIONS.filter(q=>Number(q.farm_stage||1)===(rainbowFarm?2:1)); }
+function activeQ(){ const bank=stageQuestions();return currentSubject?bank.filter(q=>(q.subject||"คณิตศาสตร์")===currentSubject):bank; }
+function questionCycleKey(){ return (rainbowFarm?"stage2:":"")+(currentSubject||"*"); }
 function questionCycleStorageKey(){ return "cb_question_cycles_"+(ME&&ME.username?ME.username:"guest"); }
 function loadQuestionCycles(saved){
   let local={}; try{ local=JSON.parse(localStorage.getItem(questionCycleStorageKey())||"{}"); }catch(_){ local={}; }
@@ -1539,7 +1572,7 @@ function prepareTreeQuestions(){
   trees.forEach(t=>{ if(t.alive&&!t.q)t.q=randomQ(); });
 }
 function fillSubjects(){ const sel=document.getElementById("subjectSel"); if(!sel) return;
-  const subs=[...new Set(QUESTIONS.map(q=>q.subject).filter(Boolean))].sort();
+  const subs=[...new Set(stageQuestions().map(q=>q.subject).filter(Boolean))].sort();
   sel.innerHTML=`<option value="">ทุกวิชา</option>`+subs.map(s=>`<option>${esc(s)}</option>`).join("");
   if(currentSubject && subs.includes(currentSubject)) sel.value=currentSubject; else currentSubject="";
 }
@@ -1610,6 +1643,7 @@ async function openFarm(){
     }
   }
   const q=await api("getQuestions"); QUESTIONS=q.questions||[]; qBag=[]; lastQId=null;
+  updateFarmStage();
   currentSubject=savedFarmState&&typeof savedFarmState.subject==="string"?savedFarmState.subject:"";
   loadQuestionCycles(savedFarmState&&savedFarmState.questionCycles);
   fillSubjects();
@@ -1776,7 +1810,7 @@ function shopTab(m){ shopMode=m;
   document.getElementById("stab-food").classList.toggle("on",m==="food");
   document.getElementById("stab-decor").classList.toggle("on",m==="decor"); renderShop(); }
 function renderShop(){ updateCoins(); updateFood();
-  const list=shopMode==="pets"?PETS:shopMode==="food"?FOOD:DECOR;
+  const list=shopMode==="pets"?PETS.map(p=>farmItemLook(p,rainbowPets)):shopMode==="food"?FOOD:DECOR.map(d=>farmItemLook(d,rainbowDecor));
   const fn=shopMode==="pets"?"buyPet":shopMode==="food"?"buyFood":"buyDecor";
   document.getElementById("shopGrid").innerHTML=list.map(p=>{ const afford=(ME.coins||0)>=p.price;
     return `<div class="shopCard"><div class="pe">${p.emoji}</div><div class="pn">${p.name}</div>
@@ -1784,13 +1818,15 @@ function renderShop(){ updateCoins(); updateFood();
       <button class="btn sm" ${afford?"":"disabled"} onclick="${fn}('${p.id}')">ซื้อ</button></div>`; }).join("");
 }
 async function buyPet(id){ const r=await api("buyPet",{username:ME.username,petId:id});
-  if(r.ok){ ME.coins=r.coins; ME.pets=r.pets; updateCoins(); renderShop();
+  if(r.ok){ ME.coins=r.coins; ME.pets=r.pets; updateCoins();
     animals.push(makeAnimal(id,`${id}:${Math.max(0,(ME.pets[id]||1)-1)}`)); markFarmDirty(); Sound.buy(); Sound.animal(id);
-    const pet=PETS.find(x=>x.id===id); toast(`ซื้อ${pet.name} ${pet.emoji}!`); }
+    const pet=farmItemLook(PETS.find(x=>x.id===id),rainbowPets); toast(`ซื้อ${pet.name} ${pet.emoji}!`);
+    updateFarmStage(true); renderShop(); }
   else toast(r.error||"ซื้อไม่สำเร็จ",1800,"var(--bad)","#3a0000"); }
 async function buyDecor(id){ const r=await api("buyDecor",{username:ME.username,decorId:id});
-  if(r.ok){ ME.coins=r.coins; ME.decor=r.decor; updateCoins(); renderShop(); loadDecor(decors); markFarmDirty(); Sound.buy();
-    const it=DECOR.find(x=>x.id===id); toast(`ซื้อ${it.name} ${it.emoji}!`); }
+  if(r.ok){ ME.coins=r.coins; ME.decor=r.decor; updateCoins(); loadDecor(decors); markFarmDirty(); Sound.buy();
+    const it=farmItemLook(DECOR.find(x=>x.id===id),rainbowDecor); toast(`ซื้อ${it.name} ${it.emoji}!`);
+    updateFarmStage(true); renderShop(); }
   else toast(r.error||"ซื้อไม่สำเร็จ",1800,"var(--bad)","#3a0000"); }
 async function buyFood(id){ const r=await api("buyFood",{username:ME.username,foodId:id});
   if(r.ok){ ME.coins=r.coins; ME.petFood=r.petFood; ME.petStyles=r.petStyles||ME.petStyles||{};
@@ -1801,7 +1837,7 @@ function openPetCare(index){ selectedAnimalIndex=index; renderPetCare(); documen
 function closePetCare(){ selectedAnimalIndex=-1; document.getElementById("petCareModal").classList.remove("on"); }
 function openFoodShop(){ closePetCare(); shopTab("food"); openShop(); }
 function renderPetCare(){ const a=animals[selectedAnimalIndex]; if(!a)return closePetCare();
-  const pet=PETS.find(x=>x.id===a.type)||{name:"สัตว์เลี้ยง",emoji:a.emoji};
+  const pet=farmItemLook(PETS.find(x=>x.id===a.type)||{name:"สัตว์เลี้ยง",emoji:a.emoji},rainbowPets);
   const current=ME.petStyles?.[a.key]||"", item=PET_ACCESSORIES.find(x=>x.id===current);
   document.getElementById("petCareTitle").textContent=`${pet.emoji} ${pet.name}ตัวที่ ${Number(a.key.split(":")[1])+1}`;
   document.getElementById("petPreview").innerHTML='<canvas id="petPreviewCanvas" width="360" height="240"></canvas>';
@@ -1942,7 +1978,16 @@ function updateFarmCamera(c){
   const shift=Math.max(-overflow,Math.min(overflow,desired));
   setShift(`${shift.toFixed(1)}px`);
 }
+function drawFarmIcon(x,icon,size,y){
+  x.font=`${size}px "Segoe UI Emoji", emoji, sans-serif`;
+  x.textAlign="center"; x.textBaseline="middle"; x.fillText(icon,0,y);
+}
 function drawDecor(x,d,index){ const s=depth(d.y); x.save(); x.translate(d.x,d.y);
+  if(rainbowFarm&&rainbowDecor[d.type]){
+    const size=({house:88,fountain:56,fence:40})[d.type]||48;
+    drawFarmIcon(x,rainbowDecor[d.type][1],size*s,-size*s*.42);
+    x.restore(); return;
+  }
   if(farmDrag?.kind==="decor"&&farmDrag.index===index){x.fillStyle="rgba(255,237,92,.28)";x.strokeStyle="#fff06a";x.lineWidth=3;el(x,0,-18*s,decorHitRadius(d)*1.15*s,decorHitRadius(d)*.72*s);x.fill();x.stroke();}
   if(d.type==="house") drawHouse(x,s); else if(d.type==="fence") drawFence(x,s,d.orientation);
   else if(d.type==="fountain") drawFountain(x,s); else if(d.type==="statue") drawStatue(x,s);
@@ -2018,10 +2063,15 @@ function drawTree(x,t,hi){ const s=depth(t.y), tx=t.x, ty=t.y, level=questionDif
   x.beginPath(); x.moveTo(tx,ty-th+8*s); x.lineTo(tx-18*s,ty-th-9*s);
   x.moveTo(tx+2*s,ty-th+5*s); x.lineTo(tx+18*s,ty-th-12*s); x.stroke();
   const fy=ty-th-22*s, R=31*s*style.scale;
+  const hues=[335,32,52,155,200,275];
+  let blobIndex=0;
   const blob=(cx,cy,rx,ry)=>{
     const g=x.createRadialGradient(cx-rx*.38,cy-ry*.42,2,cx,cy,Math.max(rx,ry));
-    g.addColorStop(0,style.light); g.addColorStop(.28,style.mid);
-    g.addColorStop(.72,style.dark); g.addColorStop(1,style.edge);
+    const hue=hues[(blobIndex++ + Math.floor(tx/45))%hues.length];
+    g.addColorStop(0,rainbowFarm?`hsl(${hue} 94% 86%)`:style.light);
+    g.addColorStop(.28,rainbowFarm?`hsl(${hue} 86% 68%)`:style.mid);
+    g.addColorStop(.72,rainbowFarm?`hsl(${hue} 73% 50%)`:style.dark);
+    g.addColorStop(1,rainbowFarm?`hsl(${hue} 75% 34%)`:style.edge);
     x.fillStyle=g; el(x,cx,cy,rx,ry); x.fill();
     x.fillStyle="rgba(255,255,255,.14)"; el(x,cx-rx*.28,cy-ry*.35,rx*.28,ry*.2); x.fill();
   };
@@ -2050,7 +2100,8 @@ function drawAnimal(x,a,index){ const s=depth(a.y)*animalTypeScale(a.type), mv=a
   const accessory=PET_ACCESSORIES.find(it=>it.id===(ME.petStyles?.[a.key]||""));
   if(a.type!=="fish"){ x.fillStyle="rgba(66,44,28,.2)"; el(x,0,1,a.type==="cow"?22:a.type==="pug"?19:17,5); x.fill(); }
   if(accessory?.id==="bag")drawPetWear(x,a.type,accessory);
-  drawPetByType(x,a.type,mv,accessory?.color);
+  if(rainbowFarm&&rainbowPets[a.type])drawFarmIcon(x,rainbowPets[a.type][1],a.fish?48:42,-20);
+  else drawPetByType(x,a.type,mv,accessory?.color);
   if(accessory?.id!=="bag")drawPetWear(x,a.type,accessory);
   drawCutePetMood(x,a);
   x.restore(); }
@@ -2167,6 +2218,6 @@ document.addEventListener("visibilitychange",()=>{
   if(s && (!CONFIG.GAS_URL || token)){ const r=await api("getProfile",{username:s}); if(r.ok){ ME=r.user; enterApp(); } }
 })();
 </script>
-<script type="module" src="./farm-3d.js?v=20260813-three-feedback"></script>
+<script type="module" src="./farm-3d.js?v=rainbow-farm"></script>
 </body>
 </html>

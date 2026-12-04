@@ -19,7 +19,17 @@ function add(parent,geometry,color,pos=[0,0,0],scale=[1,1,1],rotation=[0,0,0]){
 }
 function mapPoint(x,y){ return new THREE.Vector3((x-450)/18,0,(y-390)/16); }
 function disposeObject(root){
-  root?.traverse(o=>{ if(o.geometry)o.geometry.dispose(); if(o.material){const list=Array.isArray(o.material)?o.material:[o.material];list.forEach(m=>m.dispose());} });
+  root?.traverse(o=>{ if(o.isSprite)o.material.map?.dispose(); if(o.geometry&&!o.isSprite)o.geometry.dispose(); if(o.material){const list=Array.isArray(o.material)?o.material:[o.material];list.forEach(m=>m.dispose());} });
+}
+function farmIcon(icon,size){
+  const picture=document.createElement("canvas");picture.width=picture.height=128;
+  const ctx=picture.getContext("2d");
+  ctx.font='100px "Segoe UI Emoji", emoji, sans-serif';ctx.textAlign="center";ctx.textBaseline="middle";
+  ctx.fillText(icon,64,64);
+  const map=new THREE.CanvasTexture(picture);map.colorSpace=THREE.SRGBColorSpace;
+  const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map,alphaTest:.15}));
+  sprite.scale.set(size,size,1);sprite.position.y=size*.45;
+  return sprite;
 }
 function roundedBox(w,h,d,r=.18,color=0xffffff){
   r=Math.min(r,w/2,h/2,d/2);
@@ -85,6 +95,10 @@ function buildTree(t){
   g.userData.treeId=t.id;g.userData.phase=t.id*1.41;
   const level=t.difficulty||"easy",hard=level==="hard",medium=level==="medium";
   const scale=hard?1.22:medium?1.06:.9,crownColors=hard?[0x573080,0x8c55c7,0xd49aff]:medium?[0x2677a8,0x48a9d8,0x8bdfff]:[0x378f43,0x52ad4f,0x8bea79];
+  if(t.rainbow){
+    const palette=[0xff8aba,0xffb171,0xffe16c,0x75e4b3,0x73caff,0xb88cff];
+    crownColors.forEach((_,i)=>{crownColors[i]=palette[(t.id+i*2)%palette.length];});
+  }
   add(g,new THREE.CylinderGeometry(.42*scale,.62*scale,3.4*scale,8),colors.wood,[0,1.7*scale,0]);
   const crown=new THREE.Group();crown.name="tree-crown";crown.position.y=4*scale;g.add(crown);
   add(crown,new THREE.SphereGeometry(1.45*scale,12,9),crownColors[0],[0,.2,0],[1.25,1,1]);
@@ -113,6 +127,10 @@ function buildFence(d){
   add(g,rail,0xb9783f,[0,.72,0]); add(g,rail,0xb9783f,[0,1.52,0]); return g;
 }
 function buildDecor(d){
+  if(d.icon){
+    const g=new THREE.Group();g.position.copy(mapPoint(d.x,d.y));g.userData.decorId=d.id;
+    g.add(farmIcon(d.icon,({house:7,fountain:5,fence:3})[d.type]||4));return g;
+  }
   if(d.type==="house"){const g=buildHouse(d);g.userData.decorId=d.id;return g;} if(d.type==="fence"){const g=buildFence(d);g.userData.decorId=d.id;return g;}
   const g=new THREE.Group();g.position.copy(mapPoint(d.x,d.y));
   if(d.type==="flower"){
@@ -155,6 +173,11 @@ function animalColor(type,accessory){
 function buildAnimal(a){
   const g=new THREE.Group(),body=animalColor(a.type,a.accessory),shade=new THREE.Color(body).multiplyScalar(.78).getHex();
   g.userData.animalKey=a.key;
+  if(a.icon){
+    g.add(farmIcon(a.icon,3.8));
+    addAccessory(g,a.accessory);
+    return g;
+  }
   add(g,new THREE.SphereGeometry(1,14,10),body,[0,.82,0],[1.12,.83,.86]);
   add(g,new THREE.SphereGeometry(1,14,10),body,[0,1.72,.18],[.78,.8,.76]);
   if(!["fish","chicken","duck","pig","cow"].includes(a.type)){
@@ -205,7 +228,8 @@ function updateDynamic(state){
   for(const [key,o] of animalMeshes)if(!live.has(key)){dynamicGroup.remove(o);disposeObject(o);animalMeshes.delete(key);}
   for(const a of state.animals){
     let g=animalMeshes.get(a.key);
-    if(!g||g.userData.style!==`${a.type}:${a.accessory}`){if(g){dynamicGroup.remove(g);disposeObject(g);}g=buildAnimal(a);g.userData.style=`${a.type}:${a.accessory}`;animalMeshes.set(a.key,g);dynamicGroup.add(g);}
+    const style=`${a.type}:${a.accessory}:${a.icon||""}`;
+    if(!g||g.userData.style!==style){if(g){dynamicGroup.remove(g);disposeObject(g);}g=buildAnimal(a);g.userData.style=style;animalMeshes.set(a.key,g);dynamicGroup.add(g);}
     const p=mapPoint(a.x,a.y);g.position.set(p.x,.18+(reduced?0:Math.sin(state.t*.045+(a.phase||0))*.08),p.z);g.rotation.y=(a.dir||1)<0?-.12:.12;
     const mood=g.getObjectByName("cuteMood");if(mood){mood.visible=!reduced&&state.t<a.cuteUntil;if(mood.visible){const age=Math.max(0,80-(a.cuteUntil-state.t));mood.position.y=3.15+age*.008;mood.scale.setScalar(.2+Math.sin(state.t*.18)*.035);mood.material.color.set(a.cuteKind==="sparkle"?0xffd84f:0xff5f91);}}
   }
@@ -237,7 +261,7 @@ function enterFarm(){
 function leaveFarm(){entered=false;setActive(false,false);}
 function render(state){
   if(!active||!renderer||!state?.active)return;resize();
-  const signature=JSON.stringify([state.trees.map(t=>[t.id,t.alive,t.difficulty]),state.decors]);if(signature!==staticSignature){staticSignature=signature;rebuildStatic(state);}
+  const signature=JSON.stringify([state.trees.map(t=>[t.id,t.alive,t.difficulty,t.rainbow]),state.decors]);if(signature!==staticSignature){staticSignature=signature;rebuildStatic(state);}
   updateDynamic(state);
   const water=staticGroup.getObjectByName("pond-water");if(water&&!reduced){water.position.y=.28+Math.sin(state.t*.035)*.035;water.scale.z=1+Math.sin(state.t*.025)*.008;}
   if(!reduced){
