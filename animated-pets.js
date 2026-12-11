@@ -24,6 +24,114 @@ function petPicture(species,pose){
   }
   return petPictures.get(key);
 }
+// Per-pose anchors in percent: eye, back, and when visible, feet.
+const petFit = {
+  chicken:{crown:19, poses:[[70,26,36,49,58,84],[70,27,37,51,58,84],[20,53,57,69,42,91],[62,27,35,51,58,82]]},
+  cow:{crown:21, poses:[[75,30,42,51,53,86],[73,30,40,52,56,87],[25,68,64,69,46,87],[69,33,41,60,49,82]]},
+  duck:{crown:17, poses:[[64,35,36,64,52,91],[63,36,35,64,58,89],[20,75,64,81,53,91],[63,22,40,48,61,76]]},
+  elephant:{crown:21, poses:[[52,50,29,63,45,93],[58,49,28,65,52,92],[22,77,68,76,51,92],[51,30,36,56,48,91]]},
+  fish:{crown:24, poses:[[72,57,48,59],[73,56,46,60],[70,66,43,64],[65,23,49,47]]},
+  giraffe:{crown:18, poses:[[72,22,40,66,54,93],[72,23,39,67,55,93],[36,80,70,76,47,93],[65,25,38,70,54,83]]},
+  hedgehog:{crown:16, poses:[[75,56,39,52,50,82],[75,57,36,54,51,85],[43,72,55,52,43,88],[48,39,55,53,51,56]]},
+  korat:{crown:18, poses:[[63,53,46,67,59,92],[73,62,40,67,58,92],[29,79,65,68,38,93],[76,62,43,66,58,86]]},
+  otter:{crown:14, poses:[[63,24,47,53],[77,66,47,73],[24,65,62,68],[80,53,49,63]]},
+  peacock:{crown:14, poses:[[59,38,40,59,49,91],[70,36,55,66,58,91],[20,67,51,80,32,91],[64,42,42,53,57,90]]},
+  pig:{crown:22, poses:[[72,39,39,48,55,89],[72,39,35,51,52,89],[33,71,67,62,44,90],[68,34,42,57,54,82]]},
+  rabbit:{crown:20, poses:[[53,35,38,62,53,92],[70,53,38,64,61,89],[29,79,61,75,40,91],[65,47,43,68,56,83]]},
+  sheep:{crown:18, poses:[[71,41,38,50,52,88],[70,42,40,50,53,87],[28,82,62,67,45,92],[69,45,39,57,56,85]]},
+  shiba:{crown:21, poses:[[65,29,36,54,49,91],[72,32,41,57,49,92],[66,70,36,64,57,92],[70,37,43,61,57,83]]},
+  squirrel:{crown:15, poses:[[64,36,48,64,58,89],[78,52,48,65,59,91],[39,62,62,61,48,91],[78,52,52,63,63,83]]},
+  tiger:{crown:23, poses:[[64,39,37,56,54,91],[75,44,48,59,56,93],[69,66,38,61,58,91],[72,42,43,61,59,83]]},
+  turtle:{crown:16, poses:[[78,26,42,54],[82,38,46,59],[28,71,54,58],[76,32,42,57]]},
+  whale:{crown:23, poses:[[67,66,42,67],[68,67,42,68],[33,72,59,66],[67,60,44,65]]}
+};
+const petTints = new WeakMap();
+function coloredPet(image,color){
+  if(!color)return image;
+  if(!petTints.has(image))petTints.set(image,new Map());
+  const cache=petTints.get(image);
+  if(cache.has(color))return cache.get(color);
+
+  const canvas=document.createElement("canvas");
+  canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;
+  const ctx=canvas.getContext("2d",{willReadFrequently:true});
+  ctx.drawImage(image,0,0);
+  const pixels=ctx.getImageData(0,0,canvas.width,canvas.height);
+  const rgb=[1,3,5].map(start=>parseInt(color.slice(start,start+2),16));
+  const targetLight=.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];
+  for(let i=0;i<pixels.data.length;i+=4){
+    const data=pixels.data;
+    if(!data[i+3])continue;
+    const light=.2126*data[i]+.7152*data[i+1]+.0722*data[i+2];
+    const amount=.87*Math.min(1,Math.max(0,(light-42)/48),Math.max(0,(255-light)/9));
+    for(let channel=0;channel<3;channel++){
+      const shade=Math.max(0,Math.min(255,rgb[channel]+(light-150)*.82+(150-targetLight)*.35));
+      data[i+channel]=data[i+channel]*(1-amount)+shade*amount;
+    }
+  }
+  ctx.putImageData(pixels,0,0);
+  cache.set(color,canvas);
+  return canvas;
+}
+function petAccessoryPicture(item){
+  if(item.group==null)return null;
+  if(!petPictures.has(item.id)){
+    const image=new Image();image.src="./pet-art/"+item.id+".webp";petPictures.set(item.id,image);
+  }
+  return petPictures.get(item.id);
+}
+function petPreviewReady(type,zoo,outfit){
+  const species=petSpecies[Number(zoo)][type];
+  const images=[species&&petPicture(species,0),...outfit.map(petAccessoryPicture)].filter(Boolean);
+  return Promise.allSettled(images.map(image=>image.decode()));
+}
+const accessoryBounds = new WeakMap();
+function visibleAccessoryBounds(image){
+  if(accessoryBounds.has(image))return accessoryBounds.get(image);
+  const canvas=document.createElement("canvas");
+  const width=canvas.width=image.naturalWidth,height=canvas.height=image.naturalHeight;
+  const ctx=canvas.getContext("2d",{willReadFrequently:true});
+  ctx.drawImage(image,0,0);
+  const pixels=ctx.getImageData(0,0,width,height).data;
+  let left=width,top=height,right=0,bottom=0;
+  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+    if(pixels[(y*width+x)*4+3]<24)continue;
+    left=Math.min(left,x);top=Math.min(top,y);
+    right=Math.max(right,x+1);bottom=Math.max(bottom,y+1);
+  }
+  const bounds=right>left?[left,top,right-left,bottom-top]:[0,0,width,height];
+  accessoryBounds.set(image,bounds);
+  return bounds;
+}
+function drawFittedAccessory(ctx,item,fit,pose,width,height,water){
+  const slot=petWearSlot(item.id);
+  const [eyeX,eyeY,backX,backY,feetX,feetY]=fit.poses[pose];
+  const placements={
+    head:[eyeX,eyeY-fit.crown+4,Math.min(19,width*.42)],
+    eyes:[eyeX,eyeY,Math.min(16,width*.32)],
+    neck:[eyeX+(backX-eyeX)*.32,eyeY+17,Math.min(13,width*.28)],
+    back:[backX,backY,Math.min(15,width*.33)],
+    feet:[feetX,feetY,Math.min(15,width*.31)]
+  };
+  const anchor=placements[slot];
+  if(!anchor||(slot==="feet"&&(water||feetX==null)))return;
+  const [x,y,breadth]=anchor;
+  const px=width*(x/100-.5),py=5-height+height*y/100;
+  const art=petAccessoryPicture(item);
+  if(art?.naturalWidth){
+    const [sx,sy,sw,sh]=visibleAccessoryBounds(art);
+    const maxHeight=slot==="head"?15:slot==="feet"?9:13;
+    const scale=Math.min(breadth/sw,maxHeight/sh);
+    const wide=sw*scale,tall=sh*scale;
+    const offset=slot==="head"?.94:slot==="feet"?.55:.5;
+    ctx.drawImage(art,sx,sy,sw,sh,px-wide/2,py-tall*offset,wide,tall);
+  }else if(item.group==null){
+    ctx.font=breadth+"px sans-serif";
+    ctx.textAlign="center";
+    ctx.textBaseline=slot==="head"?"alphabetic":"middle";
+    ctx.fillText(item.emoji,px,py);
+  }
+}
 function paintAnimatedPet(ctx,type,zoo,t,phase,moving,water,reduced,accessory,sleeping=false){
   const species=petSpecies[Number(zoo)][type];
   if(!species)return false;
@@ -31,7 +139,8 @@ function paintAnimatedPet(ctx,type,zoo,t,phase,moving,water,reduced,accessory,sl
   const jumping=!sleeping&&!reduced&&clock>245&&clock<275;
   const pose=sleeping?2:reduced?0:jumping?3:moving?(Math.floor((t+phase*9)/9)%2):0;
   const requested=petPicture(species,pose);
-  const image=requested.naturalWidth?requested:petPicture(species,0);
+  const loadedPose=requested.naturalWidth?pose:0;
+  const image=loadedPose===pose?requested:petPicture(species,0);
   if(!image.naturalWidth)return false;
   const preferredWidth=({elephant:91,giraffe:94,whale:76,rabbit:50,hedgehog:45,fish:53,turtle:52,otter:61})[species]||70;
   const size=Math.min(preferredWidth,64*image.naturalWidth/image.naturalHeight);
@@ -41,20 +150,12 @@ function paintAnimatedPet(ctx,type,zoo,t,phase,moving,water,reduced,accessory,sl
   ctx.translate(0,-lift);
   if(!reduced&&pose!==2)ctx.rotate(Math.sin(t*.19+phase)*(water?.069:.022));
   ctx.imageSmoothingQuality="high";
-  ctx.drawImage(image,-size/2,5-height,size,height);
-  for(const item of (Array.isArray(accessory)?accessory:accessory?[accessory]:[])){
-  if(item.group!=null){
-    const key=item.id;
-    if(!petPictures.has(key)){const art=new Image();art.src="./pet-art/"+key+".webp";petPictures.set(key,art);}
-    const art=petPictures.get(key);
-    const y=[.53,.92,.7,.92,.45,.04][item.group];
-    if(art.naturalWidth)ctx.drawImage(art,item.group===4?-size*.32:2,-height*y-10,24,24);
-  }else if(!item.color){
-    ctx.font="18px sans-serif";
-    ctx.textAlign="center";
-    const y=({head:.93,neck:.52,back:.43})[petWearSlot(item.id)]||.72;
-    ctx.fillText(item.emoji,8,-height*y);
-  }
+  const outfit=Array.isArray(accessory)?accessory:accessory?[accessory]:[];
+  const tint=outfit.find(item=>item.color)?.color;
+  ctx.drawImage(coloredPet(image,tint),-size/2,5-height,size,height);
+  for(const slot of ["back","feet","neck","eyes","head"]){
+    const item=outfit.find(piece=>petWearSlot(piece.id)===slot);
+    if(item)drawFittedAccessory(ctx,item,petFit[species],loadedPose,size,height,water);
   }
   ctx.restore();
   return true;
