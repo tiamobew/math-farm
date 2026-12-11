@@ -57,7 +57,7 @@ function init(){
   try{
     const probe=document.createElement("canvas"); if(!probe.getContext("webgl2"))return false;
     renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:"high-performance"});
-    renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
+    renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
     renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFShadowMap;
     renderer.outputColorSpace=THREE.SRGBColorSpace; renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.08;
     scene=new THREE.Scene(); scene.background=new THREE.Color(0x91dcff); scene.fog=new THREE.Fog(0xbeeaff,48,82);

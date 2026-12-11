@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <script src="./garden-art.js?v=children"></script>
-<script src="./zoo-decor.js"></script><script src="./animated-pets.js?v=restored-tails"></script>
+<script src="./zoo-decor.js"></script><script src="./animated-pets.js?v=sharp-display"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>ฟาร์มคณิต — ระบบสะสมแต้มการเรียน</title>
@@ -1771,7 +1771,7 @@ function updateFood(){ ["foodCount","foodCount2","foodCount3"].forEach(id=>{cons
 
 /* ---- input ---- */
 function cvPt(clientX,clientY){ const c=document.getElementById("island"),r=c.getBoundingClientRect();
-  return {x:(clientX-r.left)*(c.width/r.width), y:(clientY-r.top)*(c.height/r.height)}; }
+  return {x:(clientX-r.left)*(farmWidth/r.width), y:(clientY-r.top)*(farmHeight/r.height)}; }
 function decorHitRadius(d){return gardenSizes[d.type]?Math.max(22,gardenSizes[d.type]*.48):d.type==="house"?58:d.type==="fountain"?38:d.type==="fence"?30:d.type==="statue"?28:24;}
 function draggableAt(p){
   let best=null,bestD=Infinity;
@@ -2064,7 +2064,14 @@ function drawZoneLayout(x){
   x.restore();
 }
 function drawFarm(){ const c=document.getElementById("island"); if(!c) return; const x=c.getContext("2d");
-  const W=c.width,H=c.height; x.clearRect(0,0,W,H);
+  const W=farmWidth,H=farmHeight;
+  const ratio=Math.min(window.devicePixelRatio||1,2);
+  const density=Math.max(c.clientWidth/W,c.clientHeight/H)*ratio;
+  const units=Math.min(600,Math.max(300,Math.round(300*density)));
+  const width=units*3,height=units*2;
+  if(c.width!==width||c.height!==height){c.width=width;c.height=height;}
+  x.setTransform(units/300,0,0,units/300,0,0);
+  x.clearRect(0,0,W,H);
   drawField(x,W,H);drawZoneLayout(x);
   let hint=-1,best=80; if(player) trees.forEach((t,i)=>{ if(!t.alive)return; const d=Math.hypot(t.x-player.x,t.y-player.y); if(d<best){best=d;hint=i;} });
   const ents=[];
@@ -2083,7 +2090,7 @@ function updateFarmCamera(c){
   if(!player||!matchMedia("(max-width:759px) and (orientation:portrait)").matches){clearShift();return;}
   const stage=c.parentElement,renderedWidth=c.offsetWidth,stageWidth=stage.clientWidth;
   if(renderedWidth<=stageWidth){setShift("0px");return;}
-  const overflow=(renderedWidth-stageWidth)/2,scale=renderedWidth/c.width;
+  const overflow=(renderedWidth-stageWidth)/2,scale=renderedWidth/farmWidth;
   const basePlayerX=(stageWidth-renderedWidth)/2+player.x*scale;
   const desired=stageWidth*.53-basePlayerX;
   const shift=Math.max(-overflow,Math.min(overflow,desired));
@@ -2352,7 +2359,7 @@ document.addEventListener("visibilitychange",()=>{
   if(s && (!CONFIG.GAS_URL || token)){ const r=await api("getProfile",{username:s}); if(r.ok){ ME=r.user; enterApp(); } }
 })();
 </script>
-<script type="module" src="./farm-3d.js?v=clean-art"></script>
+<script type="module" src="./farm-3d.js?v=sharp-display"></script>
 <script src="./rainbow-pets.js?v=fins"></script>
 </body>
 </html>

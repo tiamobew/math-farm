@@ -13,6 +13,7 @@ const petSpecies = [
   {turtle:"turtle",pig:"pig",chicken:"chicken",duck:"duck",fish:"fish",cow:"cow",pug:"shiba",sheep:"sheep",korat:"korat"},
   {otter:"otter",pig:"peacock",chicken:"rabbit",duck:"elephant",fish:"whale",cow:"giraffe",pug:"tiger",sheep:"hedgehog",korat:"squirrel"}
 ];
+const farmWidth = 900, farmHeight = 600;
 const petPictures = new Map();
 function paintAnimatedPet(ctx,type,zoo,t,phase,moving,water,reduced,accessory,sleeping=false){
   const species=petSpecies[Number(zoo)][type];
@@ -35,6 +36,7 @@ function paintAnimatedPet(ctx,type,zoo,t,phase,moving,water,reduced,accessory,sl
   ctx.save();
   ctx.translate(0,-lift);
   if(!reduced&&pose!==2)ctx.rotate(Math.sin(t*.19+phase)*(water?.069:.022));
+  ctx.imageSmoothingQuality="high";
   ctx.drawImage(image,-size/2,5-height,size,height);
   for(const item of (Array.isArray(accessory)?accessory:accessory?[accessory]:[])){
   if(item.group!=null){
