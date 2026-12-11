@@ -14,12 +14,12 @@ const petSpecies = [
   {pig:"peacock",chicken:"rabbit",duck:"elephant",fish:"whale",cow:"giraffe",pug:"tiger",sheep:"hedgehog",korat:"squirrel"}
 ];
 const petPictures = new Map();
-function paintAnimatedPet(ctx,type,zoo,t,phase,moving,water,reduced,accessory){
+function paintAnimatedPet(ctx,type,zoo,t,phase,moving,water,reduced,accessory,sleeping=false){
   const species=petSpecies[Number(zoo)][type];
   if(!species)return false;
   const clock=(t+phase*37)%360;
-  const jumping=!reduced&&clock>245&&clock<275;
-  const pose=reduced?0:jumping?3:clock>290?2:moving?(Math.floor((t+phase*9)/9)%2):0;
+  const jumping=!sleeping&&!reduced&&clock>245&&clock<275;
+  const pose=sleeping?2:reduced?0:jumping?3:moving?(Math.floor((t+phase*9)/9)%2):0;
   const key=species+"-"+pose;
   if(!petPictures.has(key)){
     const image=new Image();

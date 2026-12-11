@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-<script src="./zoo-decor.js"></script><script src="./animated-pets.js?v=outfits"></script>
+<script src="./zoo-decor.js"></script><script src="./animated-pets.js?v=sleep-cycle"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>ฟาร์มคณิต — ระบบสะสมแต้มการเรียน</title>
@@ -941,14 +941,14 @@ const BADGES=[
 
 /* ---------- Pets (ร้านสัตว์เลี้ยง) ---------- */
 let PETS=[
-  {id:"chicken",name:"ไก่", emoji:"🐔",price:500},
-  {id:"duck",   name:"เป็ด",emoji:"🦆",price:800},
-  {id:"fish",   name:"ปลา",emoji:"🐟",price:1000},
-  {id:"pig",    name:"หมู",emoji:"🐷",price:1500},
-  {id:"cow",    name:"วัว",emoji:"🐄",price:2000},
-  {id:"pug",    name:"สุนัขชิบะ",emoji:"🐶",price:2500},
-  {id:"sheep",name:"แกะ",emoji:"🐑",price:2700},
-  {id:"korat",name:"แมวสีสวาด",emoji:"🐈",price:2900},
+  {id:"chicken",name:"ไก่", emoji:"🐔",price:350},
+  {id:"duck",   name:"เป็ด",emoji:"🦆",price:650},
+  {id:"fish",   name:"ปลา",emoji:"🐟",price:500},
+  {id:"pig",    name:"หมู",emoji:"🐷",price:850},
+  {id:"cow",    name:"วัว",emoji:"🐄",price:1200},
+  {id:"pug",    name:"สุนัขชิบะ",emoji:"🐶",price:1000},
+  {id:"sheep",name:"แกะ",emoji:"🐑",price:700},
+  {id:"korat",name:"แมวสีสวาด",emoji:"🐈",price:550},
 ];
 /* ---------- ของตกแต่ง/สิ่งปลูกสร้าง (ราคาแพง) ---------- */
 let DECOR=[
@@ -1518,7 +1518,7 @@ function farm3DState(){
       tx:player.tx,ty:player.ty,pend:player.pend}:null,
     trees:trees.map((o,i)=>({id:i,x:o.x,y:o.y,alive:o.alive,rainbow:rainbowFarm,score:Number(o.q?.score??0),difficulty:questionDifficulty(o.q)})),
     animals:animals.map(o=>({key:o.key,type:o.type,x:o.x,y:o.y,dir:o.dir,phase:o.phase,
-      walking:o.pause<=0,icon:rainbowFarm?rainbowPets[o.type]?.[1]:null,
+      walking:!o.sleeping,sleeping:o.sleeping,icon:rainbowFarm?rainbowPets[o.type]?.[1]:null,
       zoo:rainbowFarm,fish:o.fish,wear:petWearItems(o.key),accessory:Object.values(petOutfit(ME?.petStyles?.[o.key])).join(","),cuteUntil:o.cuteUntil||0,cuteKind:o.cuteKind||"heart"})),
     decors:decors.map((o,i)=>({id:i,...o,icon:rainbowFarm?rainbowDecor[o.type]?.[1]:null})),pond:{...POND},woodZone:{...WOOD_ZONE},homeZone:{...HOME_ZONE}};
 }
@@ -1620,11 +1620,22 @@ function fenceBounds(d,pad=0){ return d.orientation==="vertical"
   ?{x0:d.x-9-pad,x1:d.x+9+pad,y0:d.y-24-pad,y1:d.y+24+pad}
   :{x0:d.x-24-pad,x1:d.x+24+pad,y0:d.y-9-pad,y1:d.y+9+pad}; }
 function blockedByFence(x,y,pad=0){ return decors.some(d=>{if(d.type!=="fence")return false;const b=fenceBounds(d,pad);return x>=b.x0&&x<=b.x1&&y>=b.y0&&y<=b.y1;}); }
-function animalHomePt(){ for(let i=0;i<40;i++){const p=homePt();if(!insidePond(p,20)&&!blockedByFence(p.x,p.y,10))return p;}return {x:560,y:390}; }
+function animalHomePt(animal, water=false){
+  let best=null, bestDistance=-1;
+  for(let i=0;i<24;i++){
+    const point=water?pondPt():homePt();
+    if(!water&&(insidePond(point,24)||blockedByFence(point.x,point.y,12)))continue;
+    const distance=animals.reduce((min,other)=>other===animal||other.fish!==water?min:
+      Math.min(min,Math.hypot(other.x-point.x,other.y-point.y)),Infinity);
+    if(distance>bestDistance){best=point;bestDistance=distance;}
+    if(distance>=52)break;
+  }
+  return best|| (water?pondPt():{x:560,y:390});
+}
 function makeAnimal(type,key){ const fish=type==="fish";
-  const p=fish?pondPt():animalHomePt();
+  const p=animalHomePt(null,fish);
   return {type,key,emoji:(PETS.find(x=>x.id===type)||{emoji:"🐔"}).emoji,x:p.x,y:p.y,tx:p.x,ty:p.y,
-    pause:Math.random()*100,spd:.45+Math.random()*.4,fish,dir:1,phase:Math.random()*6.283,
+    pause:0,sleeping:false,until:performance.now()+20000+Math.random()*10000,spd:11+Math.random()*6,fish,dir:1,phase:Math.random()*6.283,
     nextCute:180+Math.random()*420,cuteUntil:0,cuteKind:Math.random()<.55?"heart":"sparkle"}; }
 function loadAnimals(saved=[]){ animals=[]; const savedByKey=new Map((Array.isArray(saved)?saved:[]).map(a=>[a.key,a])); Object.entries(ME.pets||{}).forEach(([t,n])=>{
   for(let i=0;i<(n||0);i++){const a=makeAnimal(t,`${t}:${i}`),old=savedByKey.get(a.key);
@@ -1773,17 +1784,25 @@ function stepPlayer(){
     else if(player.pend>=0){ const i=player.pend; player.pend=-1; openChop(i); } }
   clampField(player);
 }
-function stepAnimal(a){ if(a.pause>0){a.pause--;return;}
-  if(!reduceFarmMotion&&farmT>=a.nextCute){a.cuteUntil=farmT+80;a.nextCute=farmT+320+Math.random()*520;a.cuteKind=Math.random()<.6?"heart":"sparkle";}
-  const dx=a.tx-a.x,dy=a.ty-a.y,d=Math.hypot(dx,dy);
-  if(d>3){ const nx=a.x+dx/d*a.spd,ny=a.y+dy/d*a.spd;
-    if(!a.fish&&(!insideZone({x:nx,y:ny},HOME_ZONE,5)||insidePond({x:nx,y:ny},10)||blockedByFence(nx,ny,8))){
-      const p=animalHomePt();a.tx=p.x;a.ty=p.y;a.pause=25+Math.random()*45;return;
-    }
-    a.x=nx;a.y=ny;if(Math.abs(dx)>.3)a.dir=dx<0?-1:1; }
-  else { a.pause=40+Math.random()*140;
-    const p=a.fish?pondPt():animalHomePt();
-    a.tx=p.x; a.ty=p.y; } }
+function stepAnimal(a,now,seconds){
+  if(now>=a.until){
+    a.sleeping=!a.sleeping;
+    a.until=now+(a.sleeping?10000:20000);
+  }
+  if(a.sleeping)return;
+  const dx=a.tx-a.x,dy=a.ty-a.y,distance=Math.hypot(dx,dy);
+  if(distance<3){
+    const point=animalHomePt(a,a.fish);
+    a.tx=point.x;a.ty=point.y;return;
+  }
+  const stride=Math.min(distance,a.spd*seconds);
+  const x=a.x+dx/distance*stride,y=a.y+dy/distance*stride;
+  if(!a.fish&&(!insideZone({x,y},HOME_ZONE,10)||insidePond({x,y},10)||blockedByFence(x,y,8))){
+    a.tx=a.x;a.ty=a.y;return;
+  }
+  a.x=x;a.y=y;
+  if(Math.abs(dx)>.3)a.dir=dx<0?-1:1;
+}
 
 /* ---- question ---- */
 function openChop(i){ const t=trees[i]; if(!t||!t.alive) return;
@@ -1882,8 +1901,11 @@ async function feedSelectedPet(accessory){ const a=animals[selectedAnimalIndex];
 
 /* ---- render loop ---- */
 let animalTimer=240;
+let previousAnimalFrame=0;
 function farmLoop(){ if(!farmActive){farmRAF=0;return;} if(document.hidden){farmRAF=0;return;} farmT++;
-  if(!qOpen) stepPlayer(); animals.forEach((a,i)=>{if(!(farmDrag?.kind==="animal"&&farmDrag.index===i))stepAnimal(a);});
+  const now=performance.now(),seconds=Math.min(.05,(now-previousAnimalFrame)/1000);
+  previousAnimalFrame=now;
+  if(!qOpen) stepPlayer(); animals.forEach((a,i)=>{if(!(farmDrag?.kind==="animal"&&farmDrag.index===i))stepAnimal(a,now,seconds);});
   trees.forEach(t=>{ if(!t.alive && farmT>=t.regrow){ t.alive=true; t.q=randomQ(); } });
   if(animals.length && --animalTimer<=0){ animalTimer=200+Math.random()*280;
     Sound.animal(animals[(Math.random()*animals.length)|0].type); }
@@ -2133,16 +2155,16 @@ function drawTree(x,t,hi){ const s=depth(t.y), tx=t.x, ty=t.y, level=questionDif
   if(hi){ x.font=`${Math.round(30*s)}px serif`; x.textAlign="center"; x.textBaseline="alphabetic";
     x.fillText("🪓",tx+R+8*s,fy-Math.sin(farmT/6)*3); } }
 function animalTypeScale(type){
-  if(rainbowFarm)return ({chicken:.65,pug:1,pig:1.18,fish:1.25,cow:1.52,duck:1.8})[type]||1;
-  return ({fish:.62,duck:.78,chicken:.86,pug:.92,pig:1.04,sheep:1.08,cow:1.28})[type]||1;
+  if(rainbowFarm)return ({chicken:.77,pug:.91,pig:.95,fish:.94,cow:.97,duck:1.13,sheep:.75,korat:.72})[type]||1;
+  return ({fish:.78,duck:.78,chicken:.86,pug:.92,pig:1.04,sheep:1.08,cow:1.02})[type]||1;
 }
-function drawAnimal(x,a,index){ const s=depth(a.y)*animalTypeScale(a.type), mv=a.pause<=0;
-  const bounce=reduceFarmMotion?0:mv?Math.sin(farmT*.28+a.phase)*1.25:Math.sin(farmT*.045+a.phase)*.55;
+function drawAnimal(x,a,index){ const s=depth(a.y)*animalTypeScale(a.type), mv=!a.sleeping;
+  const bounce=reduceFarmMotion||a.sleeping?0:mv?Math.sin(farmT*.28+a.phase)*1.25:Math.sin(farmT*.045+a.phase)*.55;
   const squash=reduceFarmMotion?1:mv?1+Math.sin(farmT*.28+a.phase)*.025:1;
   x.save(); x.translate(a.x,a.y+bounce); if(farmDrag?.kind==="animal"&&farmDrag.index===index){x.fillStyle="rgba(255,237,92,.3)";x.strokeStyle="#fff06a";x.lineWidth=3/s;el(x,0,-17,29,25);x.fill();x.stroke();} x.scale(s/squash,s*squash); if(a.dir<0)x.scale(-1,1);
   const outfit=petWearItems(a.key), accessory=outfit[0];
   if(a.type!=="fish"){ x.fillStyle="rgba(66,44,28,.2)"; el(x,0,1,a.type==="cow"?22:a.type==="pug"?19:17,5); x.fill(); }
-  if(paintAnimatedPet(x,a.type,rainbowFarm,farmT,a.phase,mv,a.fish,reduceFarmMotion,outfit)){drawCutePetMood(x,a);x.restore();return;}
+  if(paintAnimatedPet(x,a.type,rainbowFarm,farmT,a.phase,mv,a.fish,reduceFarmMotion,outfit,a.sleeping)){drawCutePetMood(x,a);x.restore();return;}
   if(accessory?.id==="bag")drawPetWear(x,a.type,accessory);
   if(rainbowFarm&&rainbowPets[a.type]&&window.rainbowPetPortrait){
     const size=a.fish?68:60;
@@ -2622,7 +2644,7 @@ function updateDynamic(state){
     if(!g||g.userData.style!==style){if(g){dynamicGroup.remove(g);disposeObject(g);}g=buildAnimal(a);g.userData.style=style;animalMeshes.set(a.key,g);dynamicGroup.add(g);}
     const p=mapPoint(a.x,a.y);g.position.set(p.x,.18+(reduced?0:Math.sin(state.t*.045+(a.phase||0))*.08),p.z);g.rotation.y=(a.dir||1)<0?-.12:.12;
     if(g.userData.art){
-      const ctx=g.userData.art.getContext("2d");ctx.clearRect(0,0,192,192);ctx.save();ctx.translate(96,175);ctx.scale(a.dir<0?-1.6:1.6,1.6);paintAnimatedPet(ctx,a.type,a.zoo,state.t,a.phase,a.walking,a.fish,reduced,a.wear);ctx.restore();g.userData.texture.needsUpdate=true;
+      const ctx=g.userData.art.getContext("2d");ctx.clearRect(0,0,192,192);ctx.save();ctx.translate(96,175);ctx.scale(a.dir<0?-1.6:1.6,1.6);paintAnimatedPet(ctx,a.type,a.zoo,state.t,a.phase,a.walking,a.fish,reduced,a.wear,a.sleeping);ctx.restore();g.userData.texture.needsUpdate=true;
     }else if(a.icon){
       g.rotation.y=a.dir<0?Math.PI+.25:-.25;
       g.userData.legs?.forEach((leg,i)=>{leg.rotation.z=reduced||!a.walking?0:Math.sin(state.t*.19+a.phase)*(i===0||i===3?.26:-.26);});

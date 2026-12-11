@@ -333,7 +333,7 @@ function updateDynamic(state){
     let g=animalMeshes.get(a.key);
     const style=`${a.type}:${a.accessory}:${a.icon||""}`;
     if(!g||g.userData.style!==style){if(g){dynamicGroup.remove(g);disposeObject(g);}g=buildAnimal(a);g.userData.style=style;animalMeshes.set(a.key,g);dynamicGroup.add(g);}
-    const p=mapPoint(a.x,a.y);g.position.set(p.x,.18+(reduced?0:Math.sin(state.t*.045+(a.phase||0))*.08),p.z);g.rotation.y=(a.dir||1)<0?-.12:.12;
+    const p=mapPoint(a.x,a.y);g.position.set(p.x,.18+(reduced||a.sleeping?0:Math.sin(state.t*.045+(a.phase||0))*.08),p.z);g.rotation.y=(a.dir||1)<0?-.12:.12;
     if(a.icon){
       g.rotation.y=a.dir<0?Math.PI+.25:-.25;
       g.userData.legs?.forEach((leg,i)=>{leg.rotation.z=reduced||!a.walking?0:Math.sin(state.t*.19+a.phase)*(i===0||i===3?.26:-.26);});
