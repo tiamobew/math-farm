@@ -16,11 +16,10 @@ function drawGardenArt(ctx,type,zoo,scale){
   return true;
 }
 function drawFarmer(ctx,type,color,walking,t,chopping,tool,look){
+  const step=walking?Math.sin(t*.23):0;
   ctx.save();
-  ctx.imageSmoothingEnabled=true;
-  ctx.imageSmoothingQuality="high";
-  if(walking)ctx.translate(0,-Math.abs(Math.sin(t*.23))*2);
-  paintCustomFarmer(ctx,{skin:look?.skin??0,hair:type==="nature"?0:8,hairColor:1,wear:{}},color,walking?Math.sin(t*.23)*2:0);
+  ctx.translate(0,-Math.abs(step)*1.8);
+  paintCustomFarmer(ctx,type==="nature",look||{},color,step,chopping,t,tool);
   ctx.restore();
   return true;
 }
@@ -33,38 +32,107 @@ const farmerClothes={
 const farmerHair=["เปียคู่","ผมบ๊อบ","หางม้า","ผมยาวลอน","ผมชี้","ผมแสก","ผมหยิก","ผมสั้น"];
 const farmerColors=["#352923","#805537","#d9ad64","#a65e35","#73a8c0","#a88aaa"];
 const farmerSkins=["#ffe0c4","#efbb94","#ba7855"];
-function paintCustomFarmer(c,look,shirt,step){
-  const skin=farmerSkins[look.skin]||farmerSkins[0],hair=farmerColors[look.hairColor]||farmerColors[0];
-  const style=look.hair??0,wear=look.wear||{};
-  const item=slot=>farmerClothes[wear[slot]]?.[3];
-  function oval(x,y,rx,ry,fill){c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fillStyle=fill;c.fill();c.stroke();}
-  function box(x,y,w,h,r,fill){c.beginPath();c.roundRect(x,y,w,h,r);c.fillStyle=fill;c.fill();c.stroke();}
-  c.strokeStyle="#563b33";c.lineWidth=1;
+function paintCustomFarmer(c,nature,look,shirt,step,chopping,t,tool){
+  const skin=farmerSkins[look.skin]||farmerSkins[0];
+  const hair=farmerColors[look.hairColor]||"#513127";
+  const wear=look.wear||{},item=slot=>farmerClothes[wear[slot]]?.[3];
+  const outline="#593c35",top=shirt|| (nature?"#70a752":"#588fb6");
+  const overalls=item("body")||(nature?"#668f59":"#557b9e");
+  const shoes=item("feet")||"#8e6146";
+  c.strokeStyle=outline;c.lineWidth=1.3;c.lineCap="round";c.lineJoin="round";
+  function finish(fill,edge){
+    c.fillStyle=fill;c.fill();
+    if(edge)c.stroke();
+  }
+  function oval(x,y,rx,ry,fill,edge=false){
+    c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);finish(fill,edge);
+  }
+  function box(x,y,w,h,r,fill,edge=false){
+    c.beginPath();c.roundRect(x,y,w,h,r);finish(fill,edge);
+  }
+
   for(const side of [-1,1]){
-    box(side*6-3,-17+side*step,7,14,3,skin);
-    box(side*6-4,-7+side*step,9,6,3,item("feet")||"#946849");
-    oval(side*13,-22,4,6,item("hands")||skin);
+    const stride=side*step*2.8;
+    box(side*6-3,-20+stride,7,15,3,overalls,true);
+    box(side*6-4,-9+stride,10,7,3,shoes,true);
+    box(side*6-3,-5+stride,8,1.8,1,"#ebc29a");
+    box(side*11-3.5,-34-stride*.5,7,12,3.5,top,true);
+    oval(side*12,-24-stride*.5,3.8,4,item("hands")||skin,true);
   }
-  box(-11,-34,22,21,5,item("body")||shirt||"#649cb8");
-  if(wear.body){box(-6,-24,12,7,2,wear.body==="denim"?"#85a0bf":"#fff1c2");}
-  if(style<=3){oval(style===2?13:0,-44,style===2?8:17,style===1?13:17,hair);}
-  if(style===0)for(const side of [-1,1])for(let i=0;i<3;i++)oval(side*(13+i),-41+i*4,3.5,4,hair);
-  oval(-14,-47,4,5,skin);oval(14,-47,4,5,skin);
-  oval(0,-49,14,15,skin);
-  if(style!==8){
-  c.save();c.beginPath();c.ellipse(0,-49,14,15,0,0,Math.PI*2);c.clip();
-  oval(style===5?-6:0,-63,18,style===6?10:8,hair);
-  if(style===4||style===6)for(let i=-2;i<=2;i++)oval(i*5,-60-(i%2)*2,4,5,hair);
-  c.restore();
-  }
+  box(-11,-36,22,23,8,top,true);
+  box(-9,-27,18,14,5,overalls,true);
   for(const side of [-1,1]){
-    oval(side*5,-49,1.35,2.2,"#392820");
-    if(item("eyes")){c.beginPath();c.arc(side*5,-49,4,0,Math.PI*2);c.stroke();}
+    box(side*6-1.5,-35,3,11,1.5,overalls,true);
+    oval(side*6,-26,1,1,"#ffe0a0");
   }
-  c.beginPath();c.arc(0,-44,3,.2,Math.PI-.2);c.stroke();
-  if(item("head")){
-    if(wear.head!=="visor")oval(0,-65,12,6,item("head"));
-    oval(wear.head==="straw"?0:5,-61,wear.head==="straw"?18:13,3,item("head"));
+  if(wear.body==="raincoat"){
+    c.beginPath();c.moveTo(0,-25);c.lineTo(0,-15);c.stroke();
+  }else{
+    box(-4.5,-23,9,6,2,"#ffffff38");
+    box(-3,-22,6,1,1,"#fff7de90");
+  }
+
+  if(nature){
+    for(const side of [-1,1]){
+      oval(side*16,-48,5,6,hair,true);
+      oval(side*17,-42,4,5,hair,true);
+      oval(side*17,-46,3.2,1.4,"#f9b681");
+    }
+  }
+  oval(0,-52,17,17,hair,true);
+  for(const side of [-1,1]){
+    oval(side*15,-49,3.8,4.3,skin,true);
+    oval(side*16,-49,1.5,1.8,"#da947d");
+  }
+  oval(0,-51,15,15,skin,true);
+
+  c.beginPath();c.moveTo(-15,-52);c.bezierCurveTo(-19,-63,-9,-70,0,-68);
+  if(nature){
+    c.bezierCurveTo(13,-70,18,-61,15,-53);
+    c.quadraticCurveTo(9,-56,6,-62);c.quadraticCurveTo(-2,-55,-15,-52);
+  }else{
+    c.bezierCurveTo(7,-72,18,-65,17,-55);
+    c.quadraticCurveTo(10,-55,6,-61);c.quadraticCurveTo(0,-55,-3,-60);
+    c.quadraticCurveTo(-8,-54,-15,-52);
+  }
+  c.closePath();finish(hair,true);
+  c.save();c.strokeStyle="#fff0d442";
+  c.beginPath();c.moveTo(-9,-63);c.quadraticCurveTo(-6,-66,-1,-66);c.stroke();c.restore();
+
+  if(!item("head")){
+    if(nature){
+      oval(11,-59,2,4,"#acd172");
+      oval(14,-60,1.5,3,"#dde794");
+      oval(11,-57,1.3,1.3,"#ffe1a0");
+    }else{
+      box(-12,-70,24,8,4,"#e5b66b",true);
+      box(-12,-65,24,2.3,1.1,"#a56b4a");
+      oval(0,-63,17,2.5,"#f4d18a",true);
+    }
+  }else{
+    if(wear.head!=="visor")box(-12,-73,24,10,5,item("head"),true);
+    oval(wear.head==="straw"?0:4,-63,wear.head==="straw"?17:13,2.6,item("head"),true);
+  }
+
+  for(const side of [-1,1]){
+    const x=side*5.7;
+    oval(side*10,-45,3,1.8,"#ef8790");
+    oval(x,-50,2.2,3.2,"#402c2a");
+    oval(x-.6,-51.1,.76,.85,"#fffaf4");
+    if(item("eyes")){
+      c.beginPath();c.arc(x,-50,4.4,0,Math.PI*2);c.stroke();
+    }
+  }
+  if(item("eyes")){c.beginPath();c.moveTo(-1.3,-50);c.lineTo(1.3,-50);c.stroke();}
+  c.beginPath();c.moveTo(-2.8,-45);c.quadraticCurveTo(0,-41.1,2.8,-45);c.stroke();
+
+  if(chopping){
+    c.save();c.translate(13,-24);c.rotate(-.6+Math.sin(t*.42)*.75);
+    box(-1,-21,3,24,1.5,"#a96f46",true);
+    box(-7,-23,14,8,2,tool?"#f0bb4a":"#b8c9ce",true);
+    box(4,-22,2,6,1,tool?"#ffeeb0":"#e9f5f5");
+    oval(0,0,3.4,3.5,item("hands")||skin,true);
+    c.restore();
   }
 }
 function farmerEditor(host,state,{purchase,change}){

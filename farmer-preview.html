@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>เจ้าของฟาร์ม · Math Farm</title>
-<script src="./garden-art.js?v=children"></script>
+<script src="./garden-art.js?v=cute-farmers"></script>
 <style>
 body{margin:0;background:#eef5e1;color:#254331;font:18px system-ui,sans-serif}
 main{max-width:760px;margin:40px auto;padding:0 18px;text-align:center}
@@ -20,8 +20,8 @@ button[aria-pressed=true]{background:#295942;color:white}
 <h1>เจ้าของฟาร์ม</h1>
 
 <div class="gallery">
-<article><h2>เด็กหญิง</h2><canvas width="300" height="290" data-type="nature" data-color="#70a752" aria-label="เด็กหญิง"></canvas><div class="preview-editor"></div></article>
-<article><h2>เด็กชาย</h2><canvas width="300" height="290" data-type="cloud" data-color="#588fb6" aria-label="เด็กชาย"></canvas><div class="preview-editor"></div></article>
+<article><h2>เด็กหญิง</h2><canvas width="600" height="580" data-type="nature" data-color="#70a752" aria-label="เด็กหญิง"></canvas><div class="preview-editor"></div></article>
+<article><h2>เด็กชาย</h2><canvas width="600" height="580" data-type="cloud" data-color="#588fb6" aria-label="เด็กชาย"></canvas><div class="preview-editor"></div></article>
 </div>
 <p><a href="./index.html">เข้าเกม Math Farm</a></p>
 </main>
@@ -34,7 +34,7 @@ for(const canvas of document.querySelectorAll("canvas")){
   function render(){
     const ctx=canvas.getContext("2d");
     ctx.clearRect(0,0,canvas.width,canvas.height);
-    ctx.save();ctx.translate(145,248);ctx.scale(3.2,3.2);
+    ctx.save();ctx.translate(300,496);ctx.scale(6.4,6.4);
     drawFarmer(ctx,canvas.dataset.type,shirt.value,false,0,false,false,{skin:Number(skin.value)});
     ctx.restore();
   }
