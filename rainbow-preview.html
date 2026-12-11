@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <script src="./garden-art.js"></script>
-<script src="./zoo-decor.js"></script><script src="./animated-pets.js?v=sleep-cycle"></script>
+<script src="./zoo-decor.js"></script><script src="./animated-pets.js?v=pond-pets"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>ฟาร์มคณิต — ระบบสะสมแต้มการเรียน</title>
@@ -946,6 +946,8 @@ const BADGES=[
 
 /* ---------- Pets (ร้านสัตว์เลี้ยง) ---------- */
 let PETS=[
+  {id:"turtle",name:"เต่า",emoji:"🐢",price:550},
+  {id:"otter",name:"นาก",emoji:"🦦",price:750},
   {id:"chicken",name:"ไก่", emoji:"🐔",price:350},
   {id:"duck",   name:"เป็ด",emoji:"🦆",price:650},
   {id:"fish",   name:"ปลา",emoji:"🐟",price:500},
@@ -1507,9 +1509,10 @@ const rainbowDecor={
   fountain:["น้ำพุคริสตัล","⛲"],house:["บ้านโพรงไม้เวทมนตร์","🏡"]
 };
 let rainbowFarm=false;
+function stagePets(){return PETS.filter(p=>p.id!==(rainbowFarm?"turtle":"otter"));}
 function updateFarmStage(announce=false){
   const wasRainbow=rainbowFarm;
-  const owned=[...PETS.map(p=>Number(ME.pets?.[p.id])>0),...DECOR.map(d=>Number(ME.decor?.[d.id])>0)];
+  const owned=[...stagePets().map(p=>Number(ME.pets?.[p.id])>0),...DECOR.map(d=>Number(ME.decor?.[d.id])>0)];
   const count=owned.filter(Boolean).length;
   const label=rainbowFarm?"🌈 ด่าน 2 · ฟาร์มสายรุ้ง":`ด่าน 1 · ซื้อสัตว์และของตกแต่งอย่างละ 1 ชิ้น (${count}/${owned.length})`;
   document.getElementById("farmStageProgress").textContent=label;
@@ -1645,12 +1648,13 @@ function animalHomePt(animal, water=false){
   }
   return best|| (water?pondPt():{x:560,y:390});
 }
-function makeAnimal(type,key){ const fish=type==="fish";
+function makeAnimal(type,key){ const fish=["fish","turtle","otter"].includes(type);
   const p=animalHomePt(null,fish);
   return {type,key,emoji:(PETS.find(x=>x.id===type)||{emoji:"🐔"}).emoji,x:p.x,y:p.y,tx:p.x,ty:p.y,
     pause:0,sleeping:false,until:performance.now()+20000+Math.random()*10000,spd:11+Math.random()*6,fish,dir:1,phase:Math.random()*6.283,
     nextCute:180+Math.random()*420,cuteUntil:0,cuteKind:Math.random()<.55?"heart":"sparkle"}; }
 function loadAnimals(saved=[]){ animals=[]; const savedByKey=new Map((Array.isArray(saved)?saved:[]).map(a=>[a.key,a])); Object.entries(ME.pets||{}).forEach(([t,n])=>{
+  if(t===(rainbowFarm?"turtle":"otter"))return;
   for(let i=0;i<(n||0);i++){const a=makeAnimal(t,`${t}:${i}`),old=savedByKey.get(a.key);
     if(old&&Number.isFinite(Number(old.x))&&Number.isFinite(Number(old.y))){a.x=Number(old.x);a.y=Number(old.y);a.tx=a.x;a.ty=a.y;}
     animals.push(a); } }); }
@@ -1860,7 +1864,7 @@ function shopTab(m){ shopMode=m;
   document.getElementById("stab-food").classList.toggle("on",m==="food");
   document.getElementById("stab-decor").classList.toggle("on",m==="decor"); renderShop(); }
 function renderShop(){ updateCoins(); updateFood();
-  const list=shopMode==="pets"?PETS.map(p=>farmItemLook(p,rainbowPets)):shopMode==="food"?FOOD:DECOR.map(d=>farmItemLook(d,rainbowDecor));
+  const list=shopMode==="pets"?stagePets().map(p=>farmItemLook(p,rainbowPets)):shopMode==="food"?FOOD:DECOR.map(d=>farmItemLook(d,rainbowDecor));
   const fn=shopMode==="pets"?"buyPet":shopMode==="food"?"buyFood":"buyDecor";
   document.getElementById("shopGrid").innerHTML=list.map(p=>{ const afford=(ME.coins||0)>=p.price;
     return `<div class="shopCard"><div class="pe">${shopMode==="decor"&&gardenSizes[p.id]?`<img src="${gardenUrl(p.id,rainbowFarm)}" width="64" height="64" style="object-fit:contain" alt="">`:p.emoji}</div><div class="pn">${p.name}</div>
@@ -2314,7 +2318,7 @@ document.addEventListener("visibilitychange",()=>{
   if(farmActive&&!farmRAF)farmLoop();
 });
 rainbowFarm=new URLSearchParams(location.search).get("stage")!=="1";
-ME={username:"preview",color:"#4a90ff",pets:Object.fromEntries(PETS.map(p=>[p.id,1])),decor:Object.fromEntries(DECOR.map(p=>[p.id,1])),coins:500,petFood:60,petStyles:{"chicken:0":"bow","duck:0":"bag","fish:0":"hat","pig:0":"bag","cow:0":"bow","pug:0":{head:"wear-1-0",neck:"wear-0-0",eyes:"wear-2-2",back:"wear-4-0",feet:"wear-5-0"}}};
+ME={username:"preview",color:"#4a90ff",pets:Object.fromEntries(stagePets().map(p=>[p.id,1])),decor:Object.fromEntries(DECOR.map(p=>[p.id,1])),coins:500,petFood:60,petStyles:{"chicken:0":"bow","duck:0":"bag","fish:0":"hat","pig:0":"bag","cow:0":"bow","pug:0":{head:"wear-1-0",neck:"wear-0-0",eyes:"wear-2-2",back:"wear-4-0",feet:"wear-5-0"}}};
 api=async(action,p)=>{
   if(action==="getFarm")return {ok:true,...ME};
   if(action==="getQuestions")return {ok:true,questions:[{id:"demo",question:"7 × 8 = ?",score:2,farm_stage:rainbowFarm?2:1,subject:"คณิตศาสตร์"}]};

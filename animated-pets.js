@@ -10,8 +10,8 @@ function equipPetItem(value,id) {
   return {...petOutfit(value),[petWearSlot(id)]:id};
 }
 const petSpecies = [
-  {pig:"pig",chicken:"chicken",duck:"duck",fish:"fish",cow:"cow",pug:"shiba",sheep:"sheep",korat:"korat"},
-  {pig:"peacock",chicken:"rabbit",duck:"elephant",fish:"whale",cow:"giraffe",pug:"tiger",sheep:"hedgehog",korat:"squirrel"}
+  {turtle:"turtle",pig:"pig",chicken:"chicken",duck:"duck",fish:"fish",cow:"cow",pug:"shiba",sheep:"sheep",korat:"korat"},
+  {otter:"otter",pig:"peacock",chicken:"rabbit",duck:"elephant",fish:"whale",cow:"giraffe",pug:"tiger",sheep:"hedgehog",korat:"squirrel"}
 ];
 const petPictures = new Map();
 function paintAnimatedPet(ctx,type,zoo,t,phase,moving,water,reduced,accessory,sleeping=false){
@@ -23,12 +23,12 @@ function paintAnimatedPet(ctx,type,zoo,t,phase,moving,water,reduced,accessory,sl
   const key=species+"-"+pose;
   if(!petPictures.has(key)){
     const image=new Image();
-    image.src="./pet-art/"+key+".webp";
+    image.src="./pet-art/"+key+".webp"+(species==="tiger"?"?v=pond-pets":"");
     petPictures.set(key,image);
   }
   const image=petPictures.get(key);
   if(!image.naturalWidth)return false;
-  const size=({elephant:91,giraffe:94,whale:76,rabbit:50,hedgehog:45,fish:53})[species]||70;
+  const size=({elephant:91,giraffe:94,whale:76,rabbit:50,hedgehog:45,fish:53,turtle:52,otter:61})[species]||70;
   const height=image.height*size/image.width;
   const lift=jumping?Math.sin(Math.PI*(clock-245)/30)*(water?13:18):0;
   ctx.save();
