@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-<script src="./garden-art.js"></script>
+<script src="./garden-art.js?v=wardrobe"></script>
 <script src="./zoo-decor.js"></script><script src="./animated-pets.js?v=pond-pets"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -604,7 +604,8 @@
       <label style="text-align:left">เลือกตัวละคร</label>
       <div class="characterTypes" id="characterTypes"></div>
 
-      <label style="text-align:left">เลือกสี</label>
+      <canvas id="wardrobePicture" width="220" height="210" style="max-width:100%" aria-label="ตัวอย่างเจ้าของฟาร์ม"></canvas><div id="wardrobeEditor"></div><p id="wardrobeBalance"></p>
+      <label style="text-align:left">เลือกสีเสื้อ</label>
       <div class="swatches" id="swatches"></div>
 
       <label style="text-align:left" for="cust_name">ตั้งชื่อเพื่อนหุ่นของหนู</label>
@@ -1378,7 +1379,36 @@ const CHARACTER_TYPES=[
   {id:"nature",name:"ชาวสวนหญิง",note:"รักธรรมชาติ"},
   {id:"builder",name:"ช่างฟาร์ม",note:"ขยัน สร้างเก่ง"}
 ];
+let wardrobeDraft=null;
+async function wardrobeRequest(action,item=null,appearance=null){
+  const client=window.supabaseApi?.client;
+  if(!client)return {ok:false,error:"ต้องเชื่อมต่อบัญชีเพื่อใช้ร้านชุด"};
+  const {data,error}=await client.rpc("farmer_wardrobe",{action,item,appearance});
+  return error?{ok:false,error:error.message}:{ok:true,...data};
+}
+function drawWardrobe(){
+  const canvas=document.getElementById("wardrobePicture"),ctx=canvas.getContext("2d");
+  ctx.clearRect(0,0,220,210);ctx.save();ctx.translate(105,183);ctx.scale(2.4,2.4);
+  drawFarmer(ctx,ME._pickType,ME._pickColor,false,0,false,false,wardrobeDraft?.look);
+  ctx.restore();
+  document.getElementById("wardrobeBalance").textContent=wardrobeDraft?"🪙 "+ME.coins+" เหรียญ":"";
+}
+async function loadWardrobeEditor(){
+  const host=document.getElementById("wardrobeEditor");
+  wardrobeDraft=null;host.textContent="กำลังโหลดตู้เสื้อผ้า...";
+  const result=await wardrobeRequest("get");
+  if(!result.ok){host.textContent=result.error;return;}
+  ME.coins=result.coins;
+  wardrobeDraft={owned:result.owned,look:{hair:ME._pickType==="nature"?0:5,hairColor:0,skin:0,wear:{},...result.look}};
+  farmerEditor(host,wardrobeDraft,{change:()=>{customizeDirty=true;drawWardrobe();},purchase:async id=>{
+    const result=await wardrobeRequest("buy",id);
+    if(!result.ok){setMsg("custMsg",result.error,"err");return false;}
+    wardrobeDraft.owned=result.owned;ME.coins=result.coins;drawWardrobe();return true;
+  }});
+  drawWardrobe();
+}
 function openCustomize(){
+  void loadWardrobeEditor();
   customizeOriginal={name:ME.charName||"น้องคณิต",color:ME.color||"#4a90ff",type:ME.charType||"cloud"};
   customizeDirty=false;
   ME._pickColor=customizeOriginal.color;
@@ -1416,7 +1446,7 @@ async function loadDailyProgress(){
 function renderCharacterTypes(){const host=document.getElementById("characterTypes");if(!host)return;
   host.innerHTML=CHARACTER_TYPES.map(t=>`<button type="button" class="characterType ${t.id===ME._pickType?"on":""}" onclick="pickCharacterType('${t.id}')"><span style="--c:${ME._pickColor};--cd:${colorPair(ME._pickColor)[1]}">${robotSVG(undefined,undefined,undefined,t.id)}</span>${t.name}<small>${t.note}</small></button>`).join("");
 }
-function pickCharacterType(type){if(!CHARACTER_TYPES.some(t=>t.id===type))return;ME._pickType=type;
+function pickCharacterType(type){if(!CHARACTER_TYPES.some(t=>t.id===type))return;ME._pickType=type; if(wardrobeDraft)drawWardrobe();
   document.getElementById("custBot").innerHTML=robotSVG(undefined,undefined,undefined,type);applyColor(document.getElementById("custBotWrap"),ME._pickColor);renderCharacterTypes();updateCustomizeDirty();mascotSay("เลือกเราแล้ว เย้! ✨","happy",1200);}
 const CHARACTER_NAMES=["น้องคณิต","เจ้ากล้า","ปุยนุ่น","ดาวน้อย","คิดเก่ง","โมจิ","น้องปัญญา","สายรุ้ง"];
 let mascotMoodTimer=0, mascotBubbleTimer=0;
@@ -1448,7 +1478,7 @@ function mascotSay(text,mood="happy",duration=1200){
   mascotBubbleTimer=setTimeout(()=>bubble.classList.remove("show"),duration);
 }
 function pickColor(c,el){
-  ME._pickColor=c; applyColor(document.getElementById("custBotWrap"),c); markSwatch();
+  ME._pickColor=c; if(wardrobeDraft)drawWardrobe(); applyColor(document.getElementById("custBotWrap"),c); markSwatch();
   renderCharacterTypes();
   updateCustomizeDirty(); mascotSay("สีนี้เข้ากับเรามากเลย! 🎨","happy",1100);
 }
@@ -1476,6 +1506,7 @@ function leaveCustomize(){
 async function saveCharacter(){
   const name=val("cust_name")||"น้องคณิต"; const color=ME._pickColor||ME.color; const type=ME._pickType||ME.charType||"cloud";
   setMsg("custMsg","กำลังบันทึก...","");
+  if(wardrobeDraft){const result=await wardrobeRequest("save",null,wardrobeDraft.look);if(!result.ok){setMsg("custMsg",result.error,"err");return;}ME.farmerLook=result.look;}
   const r=await api("saveCharacter",{username:ME.username,name,color,type});
   if(r.ok){
     ME={...ME,...r.user}; customizeDirty=false; customizeOriginal=null;
@@ -1527,7 +1558,7 @@ function farmItemLook(item,looks){
 }
 function farm3DState(){
   return {active:farmActive,t:farmT,player:player?{x:player.x,y:player.y,dir:player.dir,color:ME?.color||"#4a90ff",type:ME?.charType||"cloud",
-      tx:player.tx,ty:player.ty,pend:player.pend,walking:player.walkingUntil>farmT,chopping:farmT<axeSwingUntil,tool:!!ME.decor?.gold_axe}:null,
+      tx:player.tx,ty:player.ty,pend:player.pend,walking:player.walkingUntil>farmT,chopping:farmT<axeSwingUntil,tool:!!ME.decor?.gold_axe,look:ME.farmerLook?.wear?ME.farmerLook:null}:null,
     trees:trees.map((o,i)=>({id:i,x:o.x,y:o.y,alive:o.alive,rainbow:rainbowFarm,score:Number(o.q?.score??0),difficulty:questionDifficulty(o.q)})),
     animals:animals.map(o=>({key:o.key,type:o.type,x:o.x,y:o.y,dir:o.dir,phase:o.phase,
       walking:!o.sleeping,sleeping:o.sleeping,icon:rainbowFarm?rainbowPets[o.type]?.[1]:null,
@@ -1671,6 +1702,8 @@ function loadDecor(saved=[]){ decors=[]; const d=ME.decor||{};
   } }
 
 async function openFarm(){
+  const wardrobe=await wardrobeRequest("get");
+  if(wardrobe.ok)ME.farmerLook=wardrobe.look;
   savedFarmState=null;
   const f=await api("getFarm",{username:ME.username});
   if(!f.ok){await showScreen("appScreen");toast(f.error||"โหลดฟาร์มไม่สำเร็จ");return;}
@@ -2282,7 +2315,7 @@ function drawPlayer(x){ const s=depth(player.y); x.fillStyle="rgba(0,0,0,.18)"; 
   if(player){
     x.save(); x.translate(player.x,player.y); if(player.dir<0)x.scale(-1,1);
     const walking=player.walkingUntil>farmT;
-    x.save();x.scale(s,s);const drawn=drawFarmer(x,ME.charType,ME.color,walking,farmT,farmT<axeSwingUntil,ME.decor?.gold_axe);x.restore();
+    x.save();x.scale(s,s);const drawn=drawFarmer(x,ME.charType,ME.color,walking,farmT,farmT<axeSwingUntil,ME.decor?.gold_axe,ME.farmerLook?.wear?ME.farmerLook:null);x.restore();
     if(!drawn&&playerImg?.naturalWidth)x.drawImage(playerImg,-w/2,-h+8,w,h); x.restore();
   } else { x.fillStyle=ME.color||"#4a90ff"; el(x,player.x,player.y-24*s,18*s,22*s); x.fill(); }
   const nm=ME.charName||"น้องคณิต"; x.font="bold 15px 'TH Sarabun New',sans-serif"; x.textAlign="center";
@@ -2322,7 +2355,7 @@ document.addEventListener("visibilitychange",()=>{
   if(s && (!CONFIG.GAS_URL || token)){ const r=await api("getProfile",{username:s}); if(r.ok){ ME=r.user; enterApp(); } }
 })();
 </script>
-<script type="module" src="./farm-3d.js?v=garden-art"></script>
+<script type="module" src="./farm-3d.js?v=wardrobe"></script>
 <script src="./rainbow-pets.js?v=fins"></script>
 </body>
-</html>
+</html>

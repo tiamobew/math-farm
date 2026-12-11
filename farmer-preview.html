@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>เจ้าของฟาร์ม · Math Farm</title>
-<script src="./garden-art.js"></script>
+<script src="./garden-art.js?v=wardrobe"></script>
 <style>
 body{margin:0;background:#eef5e1;color:#254331;font:18px system-ui,sans-serif}
 main{max-width:760px;margin:40px auto;padding:0 18px;text-align:center}
@@ -24,8 +24,8 @@ button[aria-pressed=true]{background:#295942;color:white}
 <button data-pose="chop" aria-pressed="false">ตัดต้นไม้</button>
 </div>
 <div class="gallery">
-<article><h2>ชาวสวนหญิง</h2><canvas width="300" height="290" data-type="nature" data-color="#70a752" aria-label="ชาวสวนหญิงถือขวาน"></canvas></article>
-<article><h2>ชาวสวนชาย</h2><canvas width="300" height="290" data-type="cloud" data-color="#588fb6" aria-label="ชาวสวนชายถือขวาน"></canvas></article>
+<article><h2>ชาวสวนหญิง</h2><canvas width="300" height="290" data-type="nature" data-color="#70a752" aria-label="ชาวสวนหญิงถือขวาน"></canvas><div class="preview-editor"></div></article>
+<article><h2>ชาวสวนชาย</h2><canvas width="300" height="290" data-type="cloud" data-color="#588fb6" aria-label="ชาวสวนชายถือขวาน"></canvas><div class="preview-editor"></div></article>
 </div>
 <p><a href="./index.html">เข้าเกม Math Farm</a></p>
 </main>
@@ -38,12 +38,17 @@ for(const button of document.querySelectorAll("[data-pose]")){
   });
 }
 const canvases=[...document.querySelectorAll("canvas")];
+const looks=canvases.map((canvas,index)=>{
+  const state={owned:Object.fromEntries(Object.keys(farmerClothes).map(id=>[id,true])),look:{hair:index?5:0,hairColor:index?0:1,skin:index?1:0,wear:index?{body:"denim",head:"cap"}:{body:"apron",head:"straw",eyes:"glasses"}}};
+  farmerEditor(canvas.nextElementSibling,state,{change:()=>{}});
+  return state.look;
+});
 function render(now){
-  for(const canvas of canvases){
+  for(const [index,canvas] of canvases.entries()){
     const ctx=canvas.getContext("2d");
     ctx.clearRect(0,0,canvas.width,canvas.height);
     ctx.save();ctx.translate(145,248);ctx.scale(3.2,3.2);
-    drawFarmer(ctx,canvas.dataset.type,canvas.dataset.color,pose==="walk",now*.06,pose==="chop",false);
+    drawFarmer(ctx,canvas.dataset.type,canvas.dataset.color,pose==="walk",now*.06,pose==="chop",false,looks[index]);
     ctx.restore();
   }
   requestAnimationFrame(render);
