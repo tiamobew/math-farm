@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
+<script src="./garden-art.js"></script>
 <script src="./zoo-decor.js"></script><script src="./animated-pets.js?v=sleep-cycle"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -842,6 +843,10 @@ function builderRobotSVG(c,cd,ac,uid){return `<svg class="robot-mascot" viewBox=
 function robotSVG(c,cd,ac,type){
   c=c||"var(--c)"; cd=cd||"var(--cd)"; ac=ac||"var(--accent)";
   const uid="robot3d"+(++robotSvgSeq);
+  if(location.protocol!=="file:"){
+    const image=new URL("./garden-art/"+(type==="nature"?"farmer-girl":"farmer-boy")+".webp",location.href);
+    return `<img src="${image.href}" width="182" height="246" alt="" style="max-width:100%;object-fit:contain">`;
+  }
   type=type||((typeof ME!=="undefined"&&ME&&ME.charType)||"cloud");
   if(type==="nature")return natureRobotSVG(c,cd,ac,uid);
   if(type==="builder")return builderRobotSVG(c,cd,ac,uid);
@@ -953,6 +958,13 @@ let PETS=[
 ];
 /* ---------- ของตกแต่ง/สิ่งปลูกสร้าง (ราคาแพง) ---------- */
 let DECOR=[
+{"id":"bench","name":"ม้านั่งเหล็กดัด","emoji":"🪑","price":550},
+{"id":"garden_tree","name":"ต้นไม้สวนผลไม้","emoji":"🌳","price":950},
+{"id":"parasol","name":"ร่มบังแดด","emoji":"⛱️","price":650},
+{"id":"path","name":"ทางเดินหิน","emoji":"🪨","price":250},
+{"id":"planter","name":"กระถางดินเผา","emoji":"🪴","price":300},
+{"id":"bicycle","name":"จักรยานตะกร้าดอกไม้","emoji":"🚲","price":850},
+{"id":"gold_axe","name":"ขวานด้ามทอง","emoji":"🪓","price":1200},
   {id:"fence",   name:"รั้วไม้ (ต่อช่อง)", emoji:"🪵", price:3000},
   {id:"flower",  name:"สวนดอกไม้",         emoji:"🌷", price:4000},
   {id:"statue",  name:"รูปปั้น",            emoji:"🗿", price:6000},
@@ -1360,8 +1372,8 @@ function renderLeaderboard(){
 
 /* ----- customize ----- */
 const CHARACTER_TYPES=[
-  {id:"cloud",name:"นักรดน้ำ",note:"ใจดี สดใส"},
-  {id:"nature",name:"ผู้พิทักษ์พืช",note:"รักธรรมชาติ"},
+  {id:"cloud",name:"ชาวสวนชาย",note:"ใจดี สดใส"},
+  {id:"nature",name:"ชาวสวนหญิง",note:"รักธรรมชาติ"},
   {id:"builder",name:"ช่างฟาร์ม",note:"ขยัน สร้างเก่ง"}
 ];
 function openCustomize(){
@@ -1491,8 +1503,9 @@ const rainbowPets={
   sheep:["เม่นแคระ","🦔"],korat:["กระรอก","🐿️"],pig:["นกยูง","🦚"],cow:["ยีราฟน้อย","🦒"],pug:["ลูกเสือแก้มกลม","🐯"]
 };
 const rainbowDecor={
-  fence:["รั้วลูกกวาด","🍭"],flower:["สวนทานตะวัน","🌻"],statue:["ม้านั่งสวนดอกไม้","🪑"],
-  fountain:["ร่มพักผ่อนสายรุ้ง","⛱️"],house:["บ้านเห็ด","🍄"]
+  bench:["ม้านั่งรากไม้เรืองแสง","🪑"],garden_tree:["ต้นไม้เวทมนตร์","🌳"],parasol:["ร่มใบไม้เรืองแสง","⛱️"],path:["ทางเดินหินเรืองแสง","🪨"],planter:["กระถางหินเวทมนตร์","🪴"],bicycle:["จักรยานเวทมนตร์","🚲"],
+  fence:["รั้วรากไม้โคมไฟ","🏮"],flower:["ดอกไม้เรืองแสง","🌸"],statue:["รูปปั้นนางฟ้าคริสตัล","🧚"],
+  fountain:["น้ำพุคริสตัล","⛲"],house:["บ้านโพรงไม้เวทมนตร์","🏡"]
 };
 let rainbowFarm=false;
 function enterFarmStage(stage){
@@ -1511,12 +1524,12 @@ function farmItemLook(item,looks){
 }
 function farm3DState(){
   return {active:farmActive,t:farmT,player:player?{x:player.x,y:player.y,dir:player.dir,color:ME?.color||"#4a90ff",type:ME?.charType||"cloud",
-      tx:player.tx,ty:player.ty,pend:player.pend}:null,
+      tx:player.tx,ty:player.ty,pend:player.pend,walking:player.walkingUntil>farmT,chopping:farmT<axeSwingUntil,tool:!!ME.decor?.gold_axe}:null,
     trees:trees.map((o,i)=>({id:i,x:o.x,y:o.y,alive:o.alive,rainbow:rainbowFarm,score:Number(o.q?.score??0),difficulty:questionDifficulty(o.q)})),
     animals:animals.map(o=>({key:o.key,type:o.type,x:o.x,y:o.y,dir:o.dir,phase:o.phase,
       walking:!o.sleeping,sleeping:o.sleeping,icon:rainbowFarm?rainbowPets[o.type]?.[1]:null,
       zoo:rainbowFarm,fish:o.fish,wear:petWearItems(o.key),accessory:Object.values(petOutfit(ME?.petStyles?.[o.key])).join(","),cuteUntil:o.cuteUntil||0,cuteKind:o.cuteKind||"heart"})),
-    decors:decors.map((o,i)=>({id:i,...o,icon:rainbowFarm?rainbowDecor[o.type]?.[1]:null})),pond:{...POND},woodZone:{...WOOD_ZONE},homeZone:{...HOME_ZONE}};
+    decors:decors.map((o,i)=>({id:i,...o,garden:rainbowFarm?2:1,icon:rainbowFarm?rainbowDecor[o.type]?.[1]:null})),pond:{...POND},woodZone:{...WOOD_ZONE},homeZone:{...HOME_ZONE}};
 }
 window.getMathFarm3DState=farm3DState;
 window.handleMathFarm3DAction=({x,y,animalKey,decorId,treeId,drag}={})=>{
@@ -1643,6 +1656,10 @@ function loadDecor(saved=[]){ decors=[]; const d=ME.decor||{};
   for(let i=0;i<(d.statue||0);i++)   decors.push({type:"statue",  x:rainbowFarm?725:825, y:(rainbowFarm?325:390)+i*70});
   for(let i=0;i<(d.flower||0);i++)   decors.push({type:"flower",  x:510+i*58,  y:rainbowFarm?370:540});
   for(let i=0;i<(d.fence||0);i++)    decors.push({type:"fence",...fenceSpot(i)});
+  const slots={bench:[650,365],garden_tree:[815,270],parasol:[750,365],path:[590,433],planter:[510,400],bicycle:[810,420]};
+  for(const [type,[x,y]] of Object.entries(slots)){
+    for(let i=0;i<(d[type]||0);i++)decors.push({type,x:Math.min(835,x+(i%3)*26),y:Math.min(525,y+Math.floor(i/3)*25)});
+  }
   const prior=Array.isArray(saved)?saved:[];
   for(const type of Object.keys(d)){
     const previous=prior.filter(item=>item?.type===type);
@@ -1721,11 +1738,11 @@ function updateFood(){ ["foodCount","foodCount2","foodCount3"].forEach(id=>{cons
 /* ---- input ---- */
 function cvPt(clientX,clientY){ const c=document.getElementById("island"),r=c.getBoundingClientRect();
   return {x:(clientX-r.left)*(c.width/r.width), y:(clientY-r.top)*(c.height/r.height)}; }
-function decorHitRadius(d){return d.type==="house"?58:d.type==="fountain"?38:d.type==="fence"?30:d.type==="statue"?28:24;}
+function decorHitRadius(d){return gardenSizes[d.type]?Math.max(22,gardenSizes[d.type]*.48):d.type==="house"?58:d.type==="fountain"?38:d.type==="fence"?30:d.type==="statue"?28:24;}
 function draggableAt(p){
   let best=null,bestD=Infinity;
   animals.forEach((a,i)=>{const s=depth(a.y)*animalTypeScale(a.type),r=Math.max(18,27*s),d=Math.hypot(a.x-p.x,a.y-24*s-p.y);if(d<r&&d<bestD){best={kind:"animal",index:i};bestD=d;}});
-  decors.forEach((d,i)=>{const dist=Math.hypot(d.x-p.x,d.y-(rainbowFarm?decorHitRadius(d)*.55:0)-p.y);if(dist<decorHitRadius(d)&&dist<bestD){best={kind:"decor",index:i};bestD=dist;}});
+  decors.forEach((d,i)=>{const dist=Math.hypot(d.x-p.x,d.y-decorHitRadius(d)*.55-p.y);if(dist<decorHitRadius(d)&&dist<bestD){best={kind:"decor",index:i};bestD=dist;}});
   return best;
 }
 function moveFarmItem(kind,index,p){
@@ -1772,7 +1789,7 @@ function chopNearest(){ let hit=-1,best=80; trees.forEach((t,i)=>{ if(!t.alive)r
   const d=Math.hypot(t.x-player.x,t.y-player.y); if(d<best){best=d;hit=i;} }); if(hit>=0) openChop(hit); }
 
 /* ---- step ---- */
-function stepPlayer(){
+function stepPlayer(){const previousX=player.x,previousY=player.y;
   let vx=0,vy=0;
   if(keys.ArrowLeft)vx--; if(keys.ArrowRight)vx++; if(keys.ArrowUp)vy--; if(keys.ArrowDown)vy++;
   if(vx||vy){ const m=Math.hypot(vx,vy); player.x+=vx/m*3.1; player.y+=vy/m*3.1;
@@ -1781,6 +1798,7 @@ function stepPlayer(){
     if(d>3){ player.x+=dx/d*3.1; player.y+=dy/d*3.1; if(Math.abs(dx)>.4)player.dir=dx<0?-1:1; markFarmDirty(); }
     else if(player.pend>=0){ const i=player.pend; player.pend=-1; openChop(i); } }
   clampField(player);
+  if(player.x!==previousX||player.y!==previousY)player.walkingUntil=farmT+5;
 }
 function stepAnimal(a,now,seconds){
   if(now>=a.until){
@@ -1806,7 +1824,7 @@ function stepAnimal(a,now,seconds){
 function openChop(i){ const t=trees[i]; if(!t||!t.alive) return;
   if(!t.q) t.q=randomQ();
   if(!t.q){ toast("คุณครูยังไม่ได้ตั้งโจทย์",1800,"var(--warn)","#3a2c00"); return; }
-  curTree=i; qOpen=true;
+  axeSwingUntil=farmT+28; curTree=i; qOpen=true;
   const questionText=document.getElementById("qText");
   questionText.textContent=t.q.question;
   questionText.classList.toggle("wordProblem", /[ก-๙a-zA-Z]{3}/.test(t.q.question) && t.q.question.length>28);
@@ -1823,7 +1841,7 @@ async function submitAnswer(){
   const r=await api("answerQuestion",{username:ME.username,questionId:t.q.id,answer:ans});
   if(r.ok && r.correct){ ME.coins=r.coins; if(Number.isFinite(Number(r.points))) ME.points=Number(r.points);
     const topPoints=document.getElementById("topPoints"); if(topPoints) topPoints.textContent=ME.points||0;
-    updateCoins(); Sound.chop(); Sound.correct(); sessionChops++;
+    axeSwingUntil=farmT+28; updateCoins(); Sound.chop(); Sound.correct(); sessionChops++;
     const gainedScore=Number.isFinite(Number(r.score))?Number(r.score):(Number(t.q.score)||1);
     t.alive=false; t.regrow=farmT+300; t.q=null; closeQ(); loadDailyProgress();
     toast(`ถูกต้อง! +${gainedScore} คะแนน · +${r.reward} 🪙`,1900,"#ffd23e","#3a2c00"); }
@@ -1844,7 +1862,7 @@ function renderShop(){ updateCoins(); updateFood();
   const list=shopMode==="pets"?PETS.map(p=>farmItemLook(p,rainbowPets)):shopMode==="food"?FOOD:DECOR.map(d=>farmItemLook(d,rainbowDecor));
   const fn=shopMode==="pets"?"buyPet":shopMode==="food"?"buyFood":"buyDecor";
   document.getElementById("shopGrid").innerHTML=list.map(p=>{ const afford=(ME.coins||0)>=p.price;
-    return `<div class="shopCard"><div class="pe">${p.emoji}</div><div class="pn">${p.name}</div>
+    return `<div class="shopCard"><div class="pe">${shopMode==="decor"&&gardenSizes[p.id]?`<img src="${gardenUrl(p.id,rainbowFarm)}" width="64" height="64" style="object-fit:contain" alt="">`:p.emoji}</div><div class="pn">${p.name}</div>
       <div class="pp">🪙 ${p.price.toLocaleString()}</div>
       <button class="btn sm" ${afford?"":"disabled"} onclick="${fn}('${p.id}')">ซื้อ</button></div>`; }).join("");
 }
@@ -2042,6 +2060,7 @@ function drawFarmIcon(x,icon,size,y){
   x.textAlign="center"; x.textBaseline="middle"; x.fillText(icon,0,y);
 }
 function drawDecor(x,d,index){ const s=depth(d.y); x.save(); x.translate(d.x,d.y);
+  if(drawGardenArt(x,d.type,rainbowFarm,s)){x.restore();return;}
   if(rainbowFarm&&rainbowDecor[d.type]){
     const size=({house:96,fountain:76,statue:70,flower:52,fence:48})[d.type]||48;
     x.drawImage(zooDecorImage(d.type),-size*s/2,-size*s*.88,size*s,size*s);
@@ -2253,11 +2272,14 @@ function drawPug(x,mv,coat){ const b=mv?Math.sin(farmT*.38)*1.1:0, body=coat||"#
   petEllipse(x,1,-30,11,10,shade,null);petEye(x,-6,-34,3.4);petEye(x,7,-34,3.4);petEllipse(x,1,-28,4,3,"#2e2424");
   x.strokeStyle="#2e2424";x.lineWidth=1.5;x.beginPath();x.moveTo(1,-26);x.quadraticCurveTo(-1,-22,-5,-24);x.moveTo(1,-26);x.quadraticCurveTo(4,-22,8,-24);x.stroke();petCheek(x,-10,-27,2.6);petCheek(x,11,-27,2.6);
   x.strokeStyle="#1685ad";x.lineWidth=2.4;x.beginPath();x.moveTo(-12,-18);x.lineTo(11,-18);x.stroke();petEllipse(x,0,-17,2.8,3.3,"#f2bc38");x.restore(); }
+let axeSwingUntil=0;
 function drawPlayer(x){ const s=depth(player.y); x.fillStyle="rgba(0,0,0,.18)"; el(x,player.x,player.y+2,20*s,8*s); x.fill();
   const h=78*s,w=h*240/260;
-  if(playerImg && playerImg.complete && playerImg.naturalWidth){
+  if(player){
     x.save(); x.translate(player.x,player.y); if(player.dir<0)x.scale(-1,1);
-    x.drawImage(playerImg,-w/2,-h+8,w,h); x.restore();
+    const walking=player.walkingUntil>farmT;
+    x.save();x.scale(s,s);const drawn=drawFarmer(x,ME.charType,ME.color,walking,farmT,farmT<axeSwingUntil,ME.decor?.gold_axe);x.restore();
+    if(!drawn&&playerImg?.naturalWidth)x.drawImage(playerImg,-w/2,-h+8,w,h); x.restore();
   } else { x.fillStyle=ME.color||"#4a90ff"; el(x,player.x,player.y-24*s,18*s,22*s); x.fill(); }
   const nm=ME.charName||"น้องคณิต"; x.font="bold 15px 'TH Sarabun New',sans-serif"; x.textAlign="center";
   const tw=x.measureText(nm).width+14; x.fillStyle="rgba(5,10,25,.62)";
@@ -2296,7 +2318,7 @@ document.addEventListener("visibilitychange",()=>{
   if(s && (!CONFIG.GAS_URL || token)){ const r=await api("getProfile",{username:s}); if(r.ok){ ME=r.user; enterApp(); } }
 })();
 </script>
-<script type="module" src="./farm-3d.js?v=sleep-cycle"></script>
+<script type="module" src="./farm-3d.js?v=garden-art"></script>
 <script src="./rainbow-pets.js?v=fins"></script>
 </body>
 </html>

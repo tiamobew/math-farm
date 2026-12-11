@@ -137,6 +137,19 @@ function buildFence(d){
   add(g,rail,0xb9783f,[0,.72,0]); add(g,rail,0xb9783f,[0,1.52,0]); return g;
 }
 function buildDecor(d){
+  if(d.garden&&gardenSizes[d.type]){
+    const group=new THREE.Group();group.position.copy(mapPoint(d.x,d.y));group.userData.decorId=d.id;
+    const width=gardenSizes[d.type]/15;
+    const material=new THREE.SpriteMaterial({transparent:true,opacity:0,alphaTest:.15,toneMapped:false});
+    const sprite=new THREE.Sprite(material);group.add(sprite);
+    new THREE.TextureLoader().load(gardenUrl(d.type,d.garden===2),texture=>{
+      if(!group.parent){texture.dispose();return;}
+      texture.colorSpace=THREE.SRGBColorSpace;material.map=texture;material.opacity=1;material.needsUpdate=true;
+      const height=width*texture.image.height/texture.image.width;
+      sprite.scale.set(width,height,1);sprite.position.y=height*.46;
+    });
+    return group;
+  }
   if(d.icon){
     const g=new THREE.Group();g.position.copy(mapPoint(d.x,d.y));g.userData.decorId=d.id;
     const texture=new THREE.CanvasTexture(zooDecorImage(d.type));texture.colorSpace=THREE.SRGBColorSpace;
@@ -316,15 +329,14 @@ function buildAnimal(a){
   const typeScale=({fish:.62,duck:.78,chicken:.86,pug:.92,pig:1.04,sheep:1.08,cow:1.28})[a.type]||1;
   g.scale.multiplyScalar(typeScale);return g;
 }
-function makePlayer(state){
-  const g=new THREE.Group(),c=new THREE.Color(state.color||"#4a90ff").getHex(),type=state.type||"cloud";
-  add(g,new THREE.CapsuleGeometry(type==="nature"?.72:.63,1.25,5,10),c,[0,1.15,0]);
-  if(type==="builder")add(g,new THREE.BoxGeometry(1.55,1.35,1.25),0xf2d7a6,[0,2.35,0]);else add(g,new THREE.SphereGeometry(type==="cloud"?.78:.72,14,10),type==="nature"?c:0xeaf7ff,[0,2.35,0]);
-  add(g,new THREE.BoxGeometry(1.12,.42,.16),0x21334e,[0,2.38,.68]);
-  for(const x of [-.26,.26])add(g,new THREE.SphereGeometry(.08,8,6),0x63f5cf,[x,2.4,.79]);
-  if(type==="nature"){for(const [x,z,r] of [[0,0,.0],[-.25,.06,-.45],[.25,.06,.45]])add(g,new THREE.ConeGeometry(.2,.65,7),0x70ce62,[x,3.25,z],[1,1,1],[0,0,r]);}
-  if(type==="builder"){add(g,new THREE.BoxGeometry(1.05,.72,.18),0x5488aa,[0,1.18,.66]);add(g,new THREE.BoxGeometry(.98,.16,.16),0x8a5a35,[0,.85,.72]);}
-  add(g,new THREE.CylinderGeometry(.12,.12,.55,8),0xb9c8d8,[-.48,.25,0]);add(g,new THREE.CylinderGeometry(.12,.12,.55,8),0xb9c8d8,[.48,.25,0]); return g;
+function makePlayer(){
+  const group=new THREE.Group();
+  const art=document.createElement("canvas");art.width=art.height=128;
+  const texture=new THREE.CanvasTexture(art);texture.colorSpace=THREE.SRGBColorSpace;
+  const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,alphaTest:.1,toneMapped:false}));
+  sprite.scale.set(4.5,4.5,1);sprite.position.y=2.1;group.add(sprite);
+  group.userData.art=art;group.userData.texture=texture;
+  return group;
 }
 function updateDynamic(state){
   const live=new Set(state.animals.map(a=>a.key));
@@ -344,7 +356,10 @@ function updateDynamic(state){
   const playerStyle=state.player?`${state.player.type||"cloud"}:${state.player.color}`:"";
   if(playerMesh&&playerMesh.userData.style!==playerStyle){dynamicGroup.remove(playerMesh);disposeObject(playerMesh);playerMesh=null;}
   if(!playerMesh&&state.player){playerMesh=makePlayer(state.player);playerMesh.name="player";playerMesh.userData.style=playerStyle;dynamicGroup.add(playerMesh);}
-  if(playerMesh&&state.player){const p=mapPoint(state.player.x,state.player.y);playerMesh.position.set(p.x,.12+(reduced?0:Math.sin(state.t*.09)*.04),p.z);playerMesh.rotation.y=state.player.dir<0?-.16:.16;}
+  if(playerMesh&&state.player){const p=mapPoint(state.player.x,state.player.y);playerMesh.position.set(p.x,.12+(reduced?0:Math.sin(state.t*.09)*.04),p.z);const pctx=playerMesh.userData.art.getContext("2d");
+    pctx.clearRect(0,0,128,128);pctx.save();pctx.translate(64,116);pctx.scale(state.player.dir<0?-1.55:1.55,1.55);
+    drawFarmer(pctx,state.player.type,state.player.color,!reduced&&state.player.walking,state.t,!reduced&&state.player.chopping,state.player.tool);
+    pctx.restore();playerMesh.userData.texture.needsUpdate=true;}
   const marker=dynamicGroup.getObjectByName("target-marker");if(marker&&state.player){
     const hasTarget=Number.isFinite(state.player.tx)&&Number.isFinite(state.player.ty)&&(state.player.pend>=0||Math.hypot(state.player.tx-state.player.x,state.player.ty-state.player.y)>4);
     marker.visible=hasTarget;if(hasTarget){const p=mapPoint(state.player.tx,state.player.ty);marker.position.x=p.x;marker.position.z=p.z;const pulse=reduced?1:1+Math.sin(state.t*.16)*.12;marker.scale.setScalar(pulse);marker.children[0].material.color.set(state.player.pend>=0?0xffd84f:0x56f2cf);}
