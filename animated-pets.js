@@ -23,30 +23,19 @@ function paintAnimatedPet(ctx,type,zoo,t,phase,moving,water,reduced,accessory,sl
   const key=species+"-"+pose;
   if(!petPictures.has(key)){
     const image=new Image();
-    image.src="./pet-art/"+key+".webp"+(species==="tiger"?"?v=pond-pets":"");
+    image.src="./pet-art/"+key+".webp?v=clean-art";
     petPictures.set(key,image);
   }
   const image=petPictures.get(key);
   if(!image.naturalWidth)return false;
-  const size=({elephant:91,giraffe:94,whale:76,rabbit:50,hedgehog:45,fish:53,turtle:52,otter:61})[species]||70;
-  const height=image.height*size/image.width;
+  const preferredWidth=({elephant:91,giraffe:94,whale:76,rabbit:50,hedgehog:45,fish:53,turtle:52,otter:61})[species]||70;
+  const size=Math.min(preferredWidth,64*image.naturalWidth/image.naturalHeight);
+  const height=image.naturalHeight*size/image.naturalWidth;
   const lift=jumping?Math.sin(Math.PI*(clock-245)/30)*(water?13:18):0;
   ctx.save();
   ctx.translate(0,-lift);
   if(!reduced&&pose!==2)ctx.rotate(Math.sin(t*.19+phase)*(water?.069:.022));
-  const left=-size/2, top=-height+5;
-  const tailWidth=Math.round(image.width*({peacock:.34,squirrel:.34,whale:.29,fish:.27}[species]||.20));
-  if(reduced||pose===2){
-    ctx.drawImage(image,left,top,size,height);
-  }else{
-    const pixel=size/image.width, sway=Math.sin(t*(water?.23:.16)+phase)*(water?5:3);
-    for(let x=0;x<tailWidth;x++){
-      const weight=(1-x/tailWidth)**2;
-      ctx.drawImage(image,x,0,1,image.height,left+x*pixel,top+sway*weight,pixel+.45,height);
-    }
-    ctx.drawImage(image,tailWidth,0,image.width-tailWidth,image.height,
-      left+tailWidth*pixel,top,size-tailWidth*pixel,height);
-  }
+  ctx.drawImage(image,-size/2,5-height,size,height);
   for(const item of (Array.isArray(accessory)?accessory:accessory?[accessory]:[])){
   if(item.group!=null){
     const key=item.id;

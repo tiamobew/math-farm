@@ -350,6 +350,16 @@ function updateDynamic(state){
       g.rotation.y=a.dir<0?Math.PI+.25:-.25;
       g.userData.legs?.forEach((leg,i)=>{leg.rotation.z=reduced||!a.walking?0:Math.sin(state.t*.19+a.phase)*(i===0||i===3?.26:-.26);});
     }
+    if(g.userData.art){
+      const ctx=g.userData.art.getContext("2d");
+      ctx.clearRect(0,0,384,384);
+      ctx.save();
+      ctx.translate(192,350);
+      ctx.scale(a.dir<0?-3.2:3.2,3.2);
+      paintAnimatedPet(ctx,a.type,a.zoo,state.t,a.phase,a.walking,a.fish,reduced,a.wear,a.sleeping);
+      ctx.restore();
+      g.userData.texture.needsUpdate=true;
+    }
     const mood=g.getObjectByName("cuteMood");if(mood){mood.visible=!reduced&&state.t<a.cuteUntil;if(mood.visible){const age=Math.max(0,80-(a.cuteUntil-state.t));mood.position.y=3.15+age*.008;mood.scale.setScalar(.2+Math.sin(state.t*.18)*.035);mood.material.color.set(a.cuteKind==="sparkle"?0xffd84f:0xff5f91);}}
   }
   let playerMesh=dynamicGroup.getObjectByName("player");
