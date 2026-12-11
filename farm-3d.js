@@ -139,7 +139,10 @@ function buildFence(d){
 function buildDecor(d){
   if(d.icon){
     const g=new THREE.Group();g.position.copy(mapPoint(d.x,d.y));g.userData.decorId=d.id;
-    g.add(farmIcon(d.icon,({house:7,fountain:5,fence:3})[d.type]||4));return g;
+    const texture=new THREE.CanvasTexture(zooDecorImage(d.type));texture.colorSpace=THREE.SRGBColorSpace;
+    const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,alphaTest:.15,toneMapped:false}));
+    const size=({house:7,fountain:5.5,statue:5,flower:3.8,fence:3.5})[d.type];
+    sprite.scale.set(size,size,1);sprite.position.y=size*.38;g.add(sprite);return g;
   }
   if(d.type==="house"){const g=buildHouse(d);g.userData.decorId=d.id;return g;} if(d.type==="fence"){const g=buildFence(d);g.userData.decorId=d.id;return g;}
   const g=new THREE.Group();g.position.copy(mapPoint(d.x,d.y));

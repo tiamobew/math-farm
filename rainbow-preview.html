@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
+<script src="./zoo-decor.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>ฟาร์มคณิต — ระบบสะสมแต้มการเรียน</title>
@@ -1486,8 +1487,8 @@ const rainbowPets={
   pig:["ม้าลายจิ๋ว","🦓"],cow:["ยีราฟน้อย","🦒"],pug:["ลูกเสือแก้มกลม","🐯"]
 };
 const rainbowDecor={
-  fence:["รั้วลูกกวาด","🍭"],flower:["สวนทานตะวัน","🌻"],statue:["คริสตัลวิเศษ","💎"],
-  fountain:["บ่อน้ำสายรุ้ง","🌈"],house:["บ้านเห็ด","🍄"]
+  fence:["รั้วลูกกวาด","🍭"],flower:["สวนทานตะวัน","🌻"],statue:["ม้านั่งสวนดอกไม้","🪑"],
+  fountain:["ร่มพักผ่อนสายรุ้ง","⛱️"],house:["บ้านเห็ด","🍄"]
 };
 let rainbowFarm=false;
 function updateFarmStage(announce=false){
@@ -1629,11 +1630,15 @@ function loadAnimals(saved=[]){ animals=[]; const savedByKey=new Map((Array.isAr
     animals.push(a); } }); }
 function loadDecor(saved=[]){ decors=[]; const d=ME.decor||{};
   for(let i=0;i<(d.house||0);i++)    decors.push({type:"house",   x:540+i*125, y:305});
-  for(let i=0;i<(d.fountain||0);i++) decors.push({type:"fountain",x:735+i*90,  y:330});
-  for(let i=0;i<(d.statue||0);i++)   decors.push({type:"statue",  x:825,       y:390+i*70});
-  for(let i=0;i<(d.flower||0);i++)   decors.push({type:"flower",  x:510+i*58,  y:540});
+  for(let i=0;i<(d.fountain||0);i++) decors.push({type:"fountain",x:735+i*90,  y:rainbowFarm?280:330});
+  for(let i=0;i<(d.statue||0);i++)   decors.push({type:"statue",  x:rainbowFarm?725:825, y:(rainbowFarm?325:390)+i*70});
+  for(let i=0;i<(d.flower||0);i++)   decors.push({type:"flower",  x:510+i*58,  y:rainbowFarm?370:540});
   for(let i=0;i<(d.fence||0);i++)    decors.push({type:"fence",...fenceSpot(i)});
-  (Array.isArray(saved)?saved:[]).forEach((old,i)=>{const item=decors[i];if(item&&item.type===old.type&&Number.isFinite(Number(old.x))&&Number.isFinite(Number(old.y))){item.x=Number(old.x);item.y=Number(old.y);}}); }
+  const prior=Array.isArray(saved)?saved:[];
+  for(const type of Object.keys(d)){
+    const previous=prior.filter(item=>item?.type===type);
+    decors.filter(item=>item.type===type).forEach((item,i)=>{const old=previous[i];if(old&&Number.isFinite(old.x)&&Number.isFinite(old.y)){item.x=old.x;item.y=old.y;}});
+  } }
 
 async function openFarm(){
   savedFarmState=null;
@@ -1709,7 +1714,7 @@ function decorHitRadius(d){return d.type==="house"?58:d.type==="fountain"?38:d.t
 function draggableAt(p){
   let best=null,bestD=Infinity;
   animals.forEach((a,i)=>{const s=depth(a.y)*animalTypeScale(a.type),r=Math.max(18,27*s),d=Math.hypot(a.x-p.x,a.y-24*s-p.y);if(d<r&&d<bestD){best={kind:"animal",index:i};bestD=d;}});
-  decors.forEach((d,i)=>{const dist=Math.hypot(d.x-p.x,d.y-p.y);if(dist<decorHitRadius(d)&&dist<bestD){best={kind:"decor",index:i};bestD=dist;}});
+  decors.forEach((d,i)=>{const dist=Math.hypot(d.x-p.x,d.y-(rainbowFarm?decorHitRadius(d)*.55:0)-p.y);if(dist<decorHitRadius(d)&&dist<bestD){best={kind:"decor",index:i};bestD=dist;}});
   return best;
 }
 function moveFarmItem(kind,index,p){
@@ -2012,8 +2017,8 @@ function drawFarmIcon(x,icon,size,y){
 }
 function drawDecor(x,d,index){ const s=depth(d.y); x.save(); x.translate(d.x,d.y);
   if(rainbowFarm&&rainbowDecor[d.type]){
-    const size=({house:88,fountain:56,fence:40})[d.type]||48;
-    drawFarmIcon(x,rainbowDecor[d.type][1],size*s,-size*s*.42);
+    const size=({house:96,fountain:76,statue:70,flower:52,fence:48})[d.type]||48;
+    x.drawImage(zooDecorImage(d.type),-size*s/2,-size*s*.88,size*s,size*s);
     x.restore(); return;
   }
   if(farmDrag?.kind==="decor"&&farmDrag.index===index){x.fillStyle="rgba(255,237,92,.28)";x.strokeStyle="#fff06a";x.lineWidth=3;el(x,0,-18*s,decorHitRadius(d)*1.15*s,decorHitRadius(d)*.72*s);x.fill();x.stroke();}
@@ -2410,7 +2415,10 @@ function buildFence(d){
 function buildDecor(d){
   if(d.icon){
     const g=new THREE.Group();g.position.copy(mapPoint(d.x,d.y));g.userData.decorId=d.id;
-    g.add(farmIcon(d.icon,({house:7,fountain:5,fence:3})[d.type]||4));return g;
+    const texture=new THREE.CanvasTexture(zooDecorImage(d.type));texture.colorSpace=THREE.SRGBColorSpace;
+    const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,alphaTest:.15,toneMapped:false}));
+    const size=({house:7,fountain:5.5,statue:5,flower:3.8,fence:3.5})[d.type];
+    sprite.scale.set(size,size,1);sprite.position.y=size*.38;g.add(sprite);return g;
   }
   if(d.type==="house"){const g=buildHouse(d);g.userData.decorId=d.id;return g;} if(d.type==="fence"){const g=buildFence(d);g.userData.decorId=d.id;return g;}
   const g=new THREE.Group();g.position.copy(mapPoint(d.x,d.y));
