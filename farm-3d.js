@@ -276,7 +276,7 @@ const giraffe=type==="cow",zebra=type==="pig",tiger=type==="pug",elephant=type==
 function buildAnimal(a){
   if(petSpecies[Number(a.zoo)][a.type]){
     const group=new THREE.Group();group.userData.animalKey=a.key;
-    const art=document.createElement("canvas");art.width=art.height=192;
+    const art=document.createElement("canvas");art.width=art.height=384;
     const texture=new THREE.CanvasTexture(art);texture.colorSpace=THREE.SRGBColorSpace;
     const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,alphaTest:.12,toneMapped:false}));
     sprite.position.y=3.1;sprite.scale.set(6.5,6.5,1);group.add(sprite);group.userData.art=art;group.userData.texture=texture;
@@ -331,7 +331,7 @@ function buildAnimal(a){
 }
 function makePlayer(){
   const group=new THREE.Group();
-  const art=document.createElement("canvas");art.width=art.height=128;
+  const art=document.createElement("canvas");art.width=art.height=256;
   const texture=new THREE.CanvasTexture(art);texture.colorSpace=THREE.SRGBColorSpace;
   const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,alphaTest:.1,toneMapped:false}));
   sprite.scale.set(4.5,4.5,1);sprite.position.y=2.1;group.add(sprite);
@@ -357,7 +357,7 @@ function updateDynamic(state){
   if(playerMesh&&playerMesh.userData.style!==playerStyle){dynamicGroup.remove(playerMesh);disposeObject(playerMesh);playerMesh=null;}
   if(!playerMesh&&state.player){playerMesh=makePlayer(state.player);playerMesh.name="player";playerMesh.userData.style=playerStyle;dynamicGroup.add(playerMesh);}
   if(playerMesh&&state.player){const p=mapPoint(state.player.x,state.player.y);playerMesh.position.set(p.x,.12+(reduced?0:Math.sin(state.t*.09)*.04),p.z);const pctx=playerMesh.userData.art.getContext("2d");
-    pctx.clearRect(0,0,128,128);pctx.save();pctx.translate(64,116);pctx.scale(state.player.dir<0?-1.55:1.55,1.55);
+    pctx.clearRect(0,0,256,256);pctx.save();pctx.scale(2,2);pctx.translate(64,116);pctx.scale(state.player.dir<0?-1.55:1.55,1.55);
     drawFarmer(pctx,state.player.type,state.player.color,!reduced&&state.player.walking,state.t,!reduced&&state.player.chopping,state.player.tool,state.player.look);
     pctx.restore();playerMesh.userData.texture.needsUpdate=true;}
   const marker=dynamicGroup.getObjectByName("target-marker");if(marker&&state.player){

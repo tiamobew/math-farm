@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-<script src="./garden-art.js?v=wardrobe"></script>
+<script src="./garden-art.js?v=children"></script>
 <script src="./zoo-decor.js"></script><script src="./animated-pets.js?v=pond-pets"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -595,7 +595,7 @@
     <div class="card center">
       <h2>เลือกและปรับแต่งตัวละครของฉัน</h2>
       <div class="heroBot" id="custBotWrap" onclick="playMascotGreeting()" role="button" tabindex="0" aria-label="ทักทายน้องคณิต">
-        <div id="custBot"></div><div class="mascotBubble" id="mascotBubble" aria-live="polite"></div>
+        <div id="custBot" hidden></div><div class="mascotBubble" id="mascotBubble" aria-live="polite"></div>
       </div>
       <button class="robotName" id="custName" type="button" onclick="focusCharacterName()" title="แตะเพื่อแก้ชื่อ">
         <span id="custNameText">น้องคณิต</span><span class="namePencil" aria-hidden="true">✏️</span>
@@ -604,11 +604,11 @@
       <label style="text-align:left">เลือกตัวละคร</label>
       <div class="characterTypes" id="characterTypes"></div>
 
-      <canvas id="wardrobePicture" width="220" height="210" style="max-width:100%" aria-label="ตัวอย่างเจ้าของฟาร์ม"></canvas><div id="wardrobeEditor"></div><p id="wardrobeBalance"></p>
+      <canvas id="wardrobePicture" width="220" height="210" style="max-width:100%" aria-label="ตัวอย่างเจ้าของฟาร์ม"></canvas><div id="wardrobeEditor"></div><p id="wardrobeBalance" hidden></p>
       <label style="text-align:left">เลือกสีเสื้อ</label>
       <div class="swatches" id="swatches"></div>
 
-      <label style="text-align:left" for="cust_name">ตั้งชื่อเพื่อนหุ่นของหนู</label>
+      <label style="text-align:left" for="cust_name">ตั้งชื่อเจ้าของฟาร์ม</label>
       <div class="nameEditor">
         <input id="cust_name" maxlength="20" autocomplete="off" placeholder="เช่น น้องคณิต หรือ เจ้ากล้า">
         <button class="btn ghost sm" type="button" onclick="randomCharacterName()">🎲 สุ่มชื่อ</button>
@@ -1375,9 +1375,8 @@ function renderLeaderboard(){
 
 /* ----- customize ----- */
 const CHARACTER_TYPES=[
-  {id:"cloud",name:"ชาวสวนชาย",note:"ใจดี สดใส"},
-  {id:"nature",name:"ชาวสวนหญิง",note:"รักธรรมชาติ"},
-  {id:"builder",name:"ช่างฟาร์ม",note:"ขยัน สร้างเก่ง"}
+  {id:"cloud",name:"เด็กชาย",note:"ใจดี สดใส"},
+  {id:"nature",name:"เด็กหญิง",note:"รักธรรมชาติ"},
 ];
 let wardrobeDraft=null;
 async function wardrobeRequest(action,item=null,appearance=null){
@@ -1400,11 +1399,9 @@ async function loadWardrobeEditor(){
   if(!result.ok){host.textContent=result.error;return;}
   ME.coins=result.coins;
   wardrobeDraft={owned:result.owned,look:{hair:ME._pickType==="nature"?0:5,hairColor:0,skin:0,wear:{},...result.look}};
-  farmerEditor(host,wardrobeDraft,{change:()=>{customizeDirty=true;drawWardrobe();},purchase:async id=>{
-    const result=await wardrobeRequest("buy",id);
-    if(!result.ok){setMsg("custMsg",result.error,"err");return false;}
-    wardrobeDraft.owned=result.owned;ME.coins=result.coins;drawWardrobe();return true;
-  }});
+  host.innerHTML='<label for="farmerSkin">สีผิว</label><select id="farmerSkin"><option value="0">อ่อน</option><option value="1">กลาง</option><option value="2">เข้ม</option></select>';
+  const skin=host.querySelector("select");skin.value=wardrobeDraft.look.skin;
+  skin.onchange=()=>{wardrobeDraft.look.skin=Number(skin.value);customizeDirty=true;drawWardrobe();};
   drawWardrobe();
 }
 function openCustomize(){
@@ -1444,7 +1441,7 @@ async function loadDailyProgress(){
     <div class="dailyBar"><i style="width:${pct}%"></i></div></div>`;}).join("");
 }
 function renderCharacterTypes(){const host=document.getElementById("characterTypes");if(!host)return;
-  host.innerHTML=CHARACTER_TYPES.map(t=>`<button type="button" class="characterType ${t.id===ME._pickType?"on":""}" onclick="pickCharacterType('${t.id}')"><span style="--c:${ME._pickColor};--cd:${colorPair(ME._pickColor)[1]}">${robotSVG(undefined,undefined,undefined,t.id)}</span>${t.name}<small>${t.note}</small></button>`).join("");
+  host.innerHTML=CHARACTER_TYPES.filter(t=>t.id!=="builder").map(t=>`<button type="button" class="characterType ${t.id===ME._pickType?"on":""}" onclick="pickCharacterType('${t.id}')">${t.name}</button>`).join("");
 }
 function pickCharacterType(type){if(!CHARACTER_TYPES.some(t=>t.id===type))return;ME._pickType=type; if(wardrobeDraft)drawWardrobe();
   document.getElementById("custBot").innerHTML=robotSVG(undefined,undefined,undefined,type);applyColor(document.getElementById("custBotWrap"),ME._pickColor);renderCharacterTypes();updateCustomizeDirty();mascotSay("เลือกเราแล้ว เย้! ✨","happy",1200);}
@@ -1896,7 +1893,7 @@ function shopTab(m){ shopMode=m;
   document.getElementById("stab-food").classList.toggle("on",m==="food");
   document.getElementById("stab-decor").classList.toggle("on",m==="decor"); renderShop(); }
 function renderShop(){ updateCoins(); updateFood();
-  const list=shopMode==="pets"?stagePets().map(p=>farmItemLook(p,rainbowPets)):shopMode==="food"?FOOD:DECOR.map(d=>farmItemLook(d,rainbowDecor));
+  const list=shopMode==="pets"?stagePets().map(p=>farmItemLook(p,rainbowPets)):shopMode==="food"?FOOD:DECOR.filter(d=>d.id!=="gold_axe").map(d=>farmItemLook(d,rainbowDecor));
   const fn=shopMode==="pets"?"buyPet":shopMode==="food"?"buyFood":"buyDecor";
   document.getElementById("shopGrid").innerHTML=list.map(p=>{ const afford=(ME.coins||0)>=p.price;
     return `<div class="shopCard"><div class="pe">${shopMode==="decor"&&gardenSizes[p.id]?`<img src="${gardenUrl(p.id,rainbowFarm)}" width="64" height="64" style="object-fit:contain" alt="">`:p.emoji}</div><div class="pn">${p.name}</div>
@@ -2355,7 +2352,7 @@ document.addEventListener("visibilitychange",()=>{
   if(s && (!CONFIG.GAS_URL || token)){ const r=await api("getProfile",{username:s}); if(r.ok){ ME=r.user; enterApp(); } }
 })();
 </script>
-<script type="module" src="./farm-3d.js?v=wardrobe"></script>
+<script type="module" src="./farm-3d.js?v=children"></script>
 <script src="./rainbow-pets.js?v=fins"></script>
 </body>
 </html>

@@ -16,16 +16,13 @@ function drawGardenArt(ctx,type,zoo,scale){
   return true;
 }
 function drawFarmer(ctx,type,color,walking,t,chopping,tool,look){
-  const picture=gardenImage(type==="nature"?"farmer-girl":"farmer-boy");
-  if(!look&&!picture.naturalWidth)return false;
   ctx.save();
-  if(walking){ctx.translate(0,-Math.abs(Math.sin(t*.23))*3);ctx.rotate(Math.sin(t*.23)*.045);}
-  if(look)paintCustomFarmer(ctx,look,color,walking?Math.sin(t*.23)*2:0);
-  else{ctx.drawImage(picture,-24,-66,48,66);ctx.fillStyle=color;ctx.fillRect(-8,-29,16,4);}
-  ctx.translate(14,-26);ctx.rotate(chopping?-1.1+Math.sin(t*.55)*.85:-.35);
-  ctx.strokeStyle="#75432b";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,10);ctx.lineTo(0,-18);ctx.stroke();
-  ctx.fillStyle=tool?"#f2b744":"#b9d0df";ctx.beginPath();ctx.moveTo(-2,-19);ctx.lineTo(12,-21);ctx.lineTo(13,-10);ctx.lineTo(-2,-13);ctx.closePath();ctx.fill();
-  ctx.restore();return true;
+  ctx.imageSmoothingEnabled=true;
+  ctx.imageSmoothingQuality="high";
+  if(walking)ctx.translate(0,-Math.abs(Math.sin(t*.23))*2);
+  paintCustomFarmer(ctx,{skin:look?.skin??0,hair:type==="nature"?0:8,hairColor:1,wear:{}},color,walking?Math.sin(t*.23)*2:0);
+  ctx.restore();
+  return true;
 }
 const farmerClothes={
  denim:["เอี๊ยมยีนส์","body",350,"#567aa5"],apron:["เอี๊ยมกระโปรง","body",350,"#78985a"],raincoat:["ชุดกันฝน","body",450,"#edb943"],
@@ -54,10 +51,12 @@ function paintCustomFarmer(c,look,shirt,step){
   if(style===0)for(const side of [-1,1])for(let i=0;i<3;i++)oval(side*(13+i),-41+i*4,3.5,4,hair);
   oval(-14,-47,4,5,skin);oval(14,-47,4,5,skin);
   oval(0,-49,14,15,skin);
+  if(style!==8){
   c.save();c.beginPath();c.ellipse(0,-49,14,15,0,0,Math.PI*2);c.clip();
   oval(style===5?-6:0,-63,18,style===6?10:8,hair);
   if(style===4||style===6)for(let i=-2;i<=2;i++)oval(i*5,-60-(i%2)*2,4,5,hair);
   c.restore();
+  }
   for(const side of [-1,1]){
     oval(side*5,-49,1.35,2.2,"#392820");
     if(item("eyes")){c.beginPath();c.arc(side*5,-49,4,0,Math.PI*2);c.stroke();}

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-<script src="./garden-art.js"></script>
+<script src="./garden-art.js?v=children"></script>
 <script src="./zoo-decor.js"></script><script src="./animated-pets.js?v=pond-pets"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -1864,7 +1864,7 @@ function shopTab(m){ shopMode=m;
   document.getElementById("stab-food").classList.toggle("on",m==="food");
   document.getElementById("stab-decor").classList.toggle("on",m==="decor"); renderShop(); }
 function renderShop(){ updateCoins(); updateFood();
-  const list=shopMode==="pets"?stagePets().map(p=>farmItemLook(p,rainbowPets)):shopMode==="food"?FOOD:DECOR.map(d=>farmItemLook(d,rainbowDecor));
+  const list=shopMode==="pets"?stagePets().map(p=>farmItemLook(p,rainbowPets)):shopMode==="food"?FOOD:DECOR.filter(d=>d.id!=="gold_axe").map(d=>farmItemLook(d,rainbowDecor));
   const fn=shopMode==="pets"?"buyPet":shopMode==="food"?"buyFood":"buyDecor";
   document.getElementById("shopGrid").innerHTML=list.map(p=>{ const afford=(ME.coins||0)>=p.price;
     return `<div class="shopCard"><div class="pe">${shopMode==="decor"&&gardenSizes[p.id]?`<img src="${gardenUrl(p.id,rainbowFarm)}" width="64" height="64" style="object-fit:contain" alt="">`:p.emoji}</div><div class="pn">${p.name}</div>
@@ -2609,7 +2609,7 @@ const giraffe=type==="cow",zebra=type==="pig",tiger=type==="pug",elephant=type==
 function buildAnimal(a){
   if(petSpecies[Number(a.zoo)][a.type]){
     const group=new THREE.Group();group.userData.animalKey=a.key;
-    const art=document.createElement("canvas");art.width=art.height=192;
+    const art=document.createElement("canvas");art.width=art.height=384;
     const texture=new THREE.CanvasTexture(art);texture.colorSpace=THREE.SRGBColorSpace;
     const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,alphaTest:.12,toneMapped:false}));
     sprite.position.y=3.1;sprite.scale.set(6.5,6.5,1);group.add(sprite);group.userData.art=art;group.userData.texture=texture;
@@ -2664,7 +2664,7 @@ function buildAnimal(a){
 }
 function makePlayer(){
   const group=new THREE.Group();
-  const art=document.createElement("canvas");art.width=art.height=128;
+  const art=document.createElement("canvas");art.width=art.height=256;
   const texture=new THREE.CanvasTexture(art);texture.colorSpace=THREE.SRGBColorSpace;
   const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,alphaTest:.1,toneMapped:false}));
   sprite.scale.set(4.5,4.5,1);sprite.position.y=2.1;group.add(sprite);
@@ -2680,7 +2680,7 @@ function updateDynamic(state){
     if(!g||g.userData.style!==style){if(g){dynamicGroup.remove(g);disposeObject(g);}g=buildAnimal(a);g.userData.style=style;animalMeshes.set(a.key,g);dynamicGroup.add(g);}
     const p=mapPoint(a.x,a.y);g.position.set(p.x,.18+(reduced?0:Math.sin(state.t*.045+(a.phase||0))*.08),p.z);g.rotation.y=(a.dir||1)<0?-.12:.12;
     if(g.userData.art){
-      const ctx=g.userData.art.getContext("2d");ctx.clearRect(0,0,192,192);ctx.save();ctx.translate(96,175);ctx.scale(a.dir<0?-1.6:1.6,1.6);paintAnimatedPet(ctx,a.type,a.zoo,state.t,a.phase,a.walking,a.fish,reduced,a.wear,a.sleeping);ctx.restore();g.userData.texture.needsUpdate=true;
+      const ctx=g.userData.art.getContext("2d");ctx.clearRect(0,0,384,384);ctx.save();ctx.scale(2,2);ctx.translate(96,175);ctx.scale(a.dir<0?-1.6:1.6,1.6);paintAnimatedPet(ctx,a.type,a.zoo,state.t,a.phase,a.walking,a.fish,reduced,a.wear,a.sleeping);ctx.restore();g.userData.texture.needsUpdate=true;
     }else if(a.icon){
       g.rotation.y=a.dir<0?Math.PI+.25:-.25;
       g.userData.legs?.forEach((leg,i)=>{leg.rotation.z=reduced||!a.walking?0:Math.sin(state.t*.19+a.phase)*(i===0||i===3?.26:-.26);});
@@ -2692,7 +2692,7 @@ function updateDynamic(state){
   if(playerMesh&&playerMesh.userData.style!==playerStyle){dynamicGroup.remove(playerMesh);disposeObject(playerMesh);playerMesh=null;}
   if(!playerMesh&&state.player){playerMesh=makePlayer(state.player);playerMesh.name="player";playerMesh.userData.style=playerStyle;dynamicGroup.add(playerMesh);}
   if(playerMesh&&state.player){const p=mapPoint(state.player.x,state.player.y);playerMesh.position.set(p.x,.12+(reduced?0:Math.sin(state.t*.09)*.04),p.z);const pctx=playerMesh.userData.art.getContext("2d");
-    pctx.clearRect(0,0,128,128);pctx.save();pctx.translate(64,116);pctx.scale(state.player.dir<0?-1.55:1.55,1.55);
+    pctx.clearRect(0,0,256,256);pctx.save();pctx.scale(2,2);pctx.translate(64,116);pctx.scale(state.player.dir<0?-1.55:1.55,1.55);
     drawFarmer(pctx,state.player.type,state.player.color,!reduced&&state.player.walking,state.t,!reduced&&state.player.chopping,state.player.tool);
     pctx.restore();playerMesh.userData.texture.needsUpdate=true;}
   const marker=dynamicGroup.getObjectByName("target-marker");if(marker&&state.player){
