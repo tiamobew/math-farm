@@ -7,7 +7,7 @@ window.rainbowPetPortrait = (() => {
     if (portraits.has(key)) return portraits.get(key);
     const canvas=document.createElement("canvas");
     canvas.width=canvas.height=160;
-    const c=canvas.getContext("2d"), coat=tint||(type==="duck"?"#92a7c9":coats[type]), ink="#463540";
+    const c=canvas.getContext("2d"), coat=tint||(type==="duck"?"#92a7c9":(coats[type]||"#93a5bd")), ink="#463540";
     function oval(x,y,w,h,fill,rotation=0,outline=false){
       c.beginPath();c.ellipse(x,y,w,h,rotation,0,Math.PI*2);c.fillStyle=fill;c.fill();
       if(outline){c.strokeStyle=ink;c.lineWidth=2.8;c.stroke();}

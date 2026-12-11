@@ -53,7 +53,8 @@ function makeHeart(){
   const heart=mesh(new THREE.ShapeGeometry(shape,6),0xff5f91);heart.material=new THREE.MeshBasicMaterial({color:0xff5f91,side:THREE.DoubleSide});heart.name="cuteMood";heart.position.set(-.85,3.15,.15);heart.scale.set(.22,.22,.22);heart.visible=false;return heart;
 }
 function init(){
-  if(renderer||!canvas||!stage||reduced)return false;
+  if(renderer)return !renderer.getContext().isContextLost();
+  if(!canvas||!stage||reduced)return false;
   try{
     const probe=document.createElement("canvas"); if(!probe.getContext("webgl2"))return false;
     renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:"high-performance"});
@@ -346,7 +347,7 @@ function updateDynamic(state){
     const style=`${a.type}:${a.accessory}:${a.icon||""}`;
     if(!g||g.userData.style!==style){if(g){dynamicGroup.remove(g);disposeObject(g);}g=buildAnimal(a);g.userData.style=style;animalMeshes.set(a.key,g);dynamicGroup.add(g);}
     const p=mapPoint(a.x,a.y);g.position.set(p.x,.18+(reduced||a.sleeping?0:Math.sin(state.t*.045+(a.phase||0))*.08),p.z);g.rotation.y=(a.dir||1)<0?-.12:.12;
-    if(a.icon){
+    if(a.icon&&!g.userData.art){
       g.rotation.y=a.dir<0?Math.PI+.25:-.25;
       g.userData.legs?.forEach((leg,i)=>{leg.rotation.z=reduced||!a.walking?0:Math.sin(state.t*.19+a.phase)*(i===0||i===3?.26:-.26);});
     }
@@ -356,7 +357,10 @@ function updateDynamic(state){
       ctx.save();
       ctx.translate(192,350);
       ctx.scale(a.dir<0?-3.2:3.2,3.2);
-      paintAnimatedPet(ctx,a.type,a.zoo,state.t,a.phase,a.walking,a.fish,reduced,a.wear,a.sleeping);
+      if(!paintAnimatedPet(ctx,a.type,a.zoo,state.t,a.phase,a.walking,a.fish,reduced,a.wear,a.sleeping)){
+        const portrait=window.rainbowPetPortrait?.(a.type);
+        if(portrait)ctx.drawImage(portrait,-32,-59,64,64);
+      }
       ctx.restore();
       g.userData.texture.needsUpdate=true;
     }
@@ -432,3 +436,5 @@ canvas?.addEventListener("pointerup",event=>{if(!drag3D||drag3D.pointerId!==even
 });
 canvas?.addEventListener("pointercancel",()=>{drag3D=null;});
 addEventListener("webglcontextlost",e=>{if(e.target!==canvas)return;e.preventDefault();setActive(false,false);if(button)button.disabled=true;},{passive:false});
+
+if(window.getMathFarm3DState?.().active)enterFarm();

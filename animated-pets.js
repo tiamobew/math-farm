@@ -15,19 +15,23 @@ const petSpecies = [
 ];
 const farmWidth = 900, farmHeight = 600;
 const petPictures = new Map();
-function paintAnimatedPet(ctx,type,zoo,t,phase,moving,water,reduced,accessory,sleeping=false){
-  const species=petSpecies[Number(zoo)][type];
-  if(!species)return false;
-  const clock=(t+phase*37)%360;
-  const jumping=!sleeping&&!reduced&&clock>245&&clock<275;
-  const pose=sleeping?2:reduced?0:jumping?3:moving?(Math.floor((t+phase*9)/9)%2):0;
+function petPicture(species,pose){
   const key=species+"-"+pose;
   if(!petPictures.has(key)){
     const image=new Image();
     image.src="./pet-art/"+key+".webp?v=restored-tails";
     petPictures.set(key,image);
   }
-  const image=petPictures.get(key);
+  return petPictures.get(key);
+}
+function paintAnimatedPet(ctx,type,zoo,t,phase,moving,water,reduced,accessory,sleeping=false){
+  const species=petSpecies[Number(zoo)][type];
+  if(!species)return false;
+  const clock=(t+phase*37)%360;
+  const jumping=!sleeping&&!reduced&&clock>245&&clock<275;
+  const pose=sleeping?2:reduced?0:jumping?3:moving?(Math.floor((t+phase*9)/9)%2):0;
+  const requested=petPicture(species,pose);
+  const image=requested.naturalWidth?requested:petPicture(species,0);
   if(!image.naturalWidth)return false;
   const preferredWidth=({elephant:91,giraffe:94,whale:76,rabbit:50,hedgehog:45,fish:53,turtle:52,otter:61})[species]||70;
   const size=Math.min(preferredWidth,64*image.naturalWidth/image.naturalHeight);
