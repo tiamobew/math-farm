@@ -24,7 +24,7 @@ window.rainbowPetPortrait = (() => {
       }
     }
     oval(80,112,34,23,coat,0,true);
-    for(const side of [-1,1]){
+    if(type!=="fish")for(const side of [-1,1]){
       const px=80+side*22, paw=type==="duck"?ink:coat;
       oval(px,129,10,14,paw,side*.13,true);
       oval(px+side*3,141,15,10,paw,side*.13,true);

@@ -220,8 +220,7 @@ const giraffe=type==="cow",zebra=type==="pig",tiger=type==="pug",elephant=type==
   oval(g,coat,0,bodyY,0,1.03,.72,.68);
   if(aquatic){
     for(const side of [-1,1])oval(g,coat,-1.04,bodyY+.22,side*.28,.46,.13,.36);
-  }
-  {
+  }else{
     g.userData.legs=[];
     for(const x of [-.67,.67])for(const z of [-.34,.34]){
       const limb=new THREE.Group();limb.position.set(x,leg+.2,z);g.add(limb);
@@ -276,7 +275,7 @@ function buildAnimal(a){
   }
   eye(g,-.27);eye(g,.27); add(g,new THREE.SphereGeometry(.13,10,7),0x70412f,[0,1.54,.96],[1.2,.75,.55]);
   add(g,new THREE.SphereGeometry(.18,10,7),0xff8e93,[-.5,1.48,.84],[1.1,.55,.35]); add(g,new THREE.SphereGeometry(.18,10,7),0xff8e93,[.5,1.48,.84],[1.1,.55,.35]);
-  for(const x of [-.58,.58])for(const z of [-.37,.37]){
+  if(a.type!=="fish")for(const x of [-.58,.58])for(const z of [-.37,.37]){
     add(g,new THREE.SphereGeometry(1,12,10),body,[x,.28,z],[.21,.38,.21]);
     add(g,new THREE.SphereGeometry(1,12,10),body,[x,.13,z+.08],[.27,.18,.31]);
     add(g,new THREE.SphereGeometry(1,10,8),0xef98ae,[x,.14,z+.35],[.13,.075,.045]);
