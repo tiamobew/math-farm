@@ -2116,7 +2116,7 @@ function drawTree(x,t,hi){ const s=depth(t.y), tx=t.x, ty=t.y, level=questionDif
   x.fillStyle="rgba(13,73,34,.28)"; el(x,tx+R*.22,fy+R*.62,R*.65,R*.22); x.fill();
   x.fillStyle="rgba(255,255,255,.24)"; el(x,tx-R*.28,fy-R*.55,R*.28,R*.16); x.fill();
   x.font=`900 ${Math.round(13*s)}px 'Mali',sans-serif`;x.textAlign="center";x.textBaseline="middle";
-  const points=Number(t.q?.score??0),label=points>0&&points<=5?"★".repeat(points):"★ × "+points;
+  const label="★".repeat(level==="hard"?3:level==="medium"?2:1);
   const badgeW=x.measureText(label).width+16*s; x.fillStyle="rgba(255,255,255,.9)";rr(x,tx-badgeW/2,fy-R-13*s,badgeW,20*s,10*s);x.fill();
   x.fillStyle=style.edge;x.fillText(label,tx,fy-R-3*s);
   if(hi){ x.font=`${Math.round(30*s)}px serif`; x.textAlign="center"; x.textBaseline="alphabetic";
@@ -2379,7 +2379,7 @@ function buildTree(t){
   if(hard){add(crown,new THREE.SphereGeometry(.82*scale,12,9),crownColors[1],[-1.05*scale,.65,0]);add(crown,new THREE.SphereGeometry(.82*scale,12,9),crownColors[2],[1.05*scale,.62,0]);}
   const stars=hard?3:medium?2:1,fruitColor=hard?0xffd34e:medium?0xff8f5c:0xffcf58;
   for(let i=0;i<stars;i++)add(crown,new THREE.SphereGeometry(.16*scale,10,8),fruitColor,[(i-(stars-1)/2)*.72*scale,.35+(i%2)*.42,1.08*scale]);
-  const points=t.score, label=points>0&&points<=5?"★".repeat(points):"★ × "+points;
+  const label="★".repeat(stars);
   const badge=document.createElement("canvas");badge.height=48;
   const ctx=badge.getContext("2d");ctx.font="bold 32px sans-serif";
   badge.width=Math.ceil(ctx.measureText(label).width)+20;ctx.font="bold 32px sans-serif";

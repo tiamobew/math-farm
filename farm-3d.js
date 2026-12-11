@@ -108,7 +108,7 @@ function buildTree(t){
   if(hard){add(crown,new THREE.SphereGeometry(.82*scale,12,9),crownColors[1],[-1.05*scale,.65,0]);add(crown,new THREE.SphereGeometry(.82*scale,12,9),crownColors[2],[1.05*scale,.62,0]);}
   const stars=hard?3:medium?2:1,fruitColor=hard?0xffd34e:medium?0xff8f5c:0xffcf58;
   for(let i=0;i<stars;i++)add(crown,new THREE.SphereGeometry(.16*scale,10,8),fruitColor,[(i-(stars-1)/2)*.72*scale,.35+(i%2)*.42,1.08*scale]);
-  const points=t.score, label=points>0&&points<=5?"★".repeat(points):"★ × "+points;
+  const label="★".repeat(stars);
   const badge=document.createElement("canvas");badge.height=48;
   const ctx=badge.getContext("2d");ctx.font="bold 32px sans-serif";
   badge.width=Math.ceil(ctx.measureText(label).width)+20;ctx.font="bold 32px sans-serif";
