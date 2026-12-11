@@ -442,6 +442,7 @@
   .shopCard{background:#f7fbf2;border:2px solid #c7e2b4;border-radius:19px}
   .ftabs button{background:#eef7e8;border:2px solid #c7e2b4;color:#52715d;border-radius:14px}
   .qText{color:#238b61}
+  .qText.wordProblem{font-size:clamp(18px,3vw,24px);line-height:1.5;text-align:start;overflow-wrap:anywhere}
   #farmScreen .hudTop .btn.ghost{background:rgba(255,255,255,.92);color:#315d3f;border-color:#a8d18e}
 
   @keyframes botBob{0%,100%{transform:translateY(0) rotate(-.6deg)}50%{transform:translateY(-9px) rotate(.6deg)}}
@@ -1779,7 +1780,9 @@ function openChop(i){ const t=trees[i]; if(!t||!t.alive) return;
   if(!t.q) t.q=randomQ();
   if(!t.q){ toast("คุณครูยังไม่ได้ตั้งโจทย์",1800,"var(--warn)","#3a2c00"); return; }
   curTree=i; qOpen=true;
-  document.getElementById("qText").textContent=t.q.question;
+  const questionText=document.getElementById("qText");
+  questionText.textContent=t.q.question;
+  questionText.classList.toggle("wordProblem", /[ก-๙a-zA-Z]{3}/.test(t.q.question) && t.q.question.length>28);
   document.getElementById("qMeta").textContent=`⭐ ${Number.isFinite(Number(t.q.score))?Number(t.q.score):1} คะแนน · 🪙 ${Number.isFinite(Number(t.q.coins))?Number(t.q.coins):25} เหรียญ`;
   const a=document.getElementById("qAnswer"); a.value=""; document.getElementById("qMsg").textContent="";
   document.getElementById("qModal").style.display="grid"; setTimeout(()=>a.focus(),50);
