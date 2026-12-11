@@ -23,7 +23,7 @@ function paintAnimatedPet(ctx,type,zoo,t,phase,moving,water,reduced,accessory,sl
   const key=species+"-"+pose;
   if(!petPictures.has(key)){
     const image=new Image();
-    image.src="./pet-art/"+key+".webp?v=clean-art";
+    image.src="./pet-art/"+key+".webp?v=elephant-color";
     petPictures.set(key,image);
   }
   const image=petPictures.get(key);
