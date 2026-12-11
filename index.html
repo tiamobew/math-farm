@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <script src="./garden-art.js?v=cute-farmers"></script>
-<script src="./zoo-decor.js"></script><script src="./animated-pets.js?v=scene-ready"></script>
+<script src="./zoo-decor.js"></script><script src="./animated-pets.js?v=fitted-outfits"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>ฟาร์มคณิต — ระบบสะสมแต้มการเรียน</title>
@@ -1928,7 +1928,12 @@ function renderPetCare(){ const a=animals[selectedAnimalIndex]; if(!a)return clo
   const current=Object.values(petOutfit(ME.petStyles?.[a.key]));
   document.getElementById("petCareTitle").textContent=`${pet.emoji} ${pet.name}ตัวที่ ${Number(a.key.split(":")[1])+1}`;
   document.getElementById("petPreview").innerHTML='<canvas id="petPreviewCanvas" width="360" height="240"></canvas>';
-  drawPetPreview(a,petWearItems(a.key));
+  const outfit=petWearItems(a.key);
+  const preview=document.getElementById("petPreviewCanvas");
+  drawPetPreview(a,outfit);
+  void petPreviewReady(a.type,rainbowFarm,outfit).then(()=>{
+    if(preview.isConnected)drawPetPreview(a,outfit);
+  });
   document.getElementById("accessoryGrid").innerHTML=PET_ACCESSORIES.filter(it=>!a.fish||it.group!==5).map(it=>`
     <div class="shopCard accessoryCard ${current.includes(it.id)?"on":""}">
       ${it.color?`<div class="accessoryColor" style="background:${it.color}" aria-label="${it.name}"></div>`:`<div class="pe">${it.group!=null?`<img width="48" height="48" alt="" src="./pet-art/${it.id}.webp">`:it.emoji}</div>`}<div class="pn">${it.name}</div>
