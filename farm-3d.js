@@ -371,7 +371,7 @@ function updateDynamic(state){
   if(playerMesh&&playerMesh.userData.style!==playerStyle){dynamicGroup.remove(playerMesh);disposeObject(playerMesh);playerMesh=null;}
   if(!playerMesh&&state.player){playerMesh=makePlayer(state.player);playerMesh.name="player";playerMesh.userData.style=playerStyle;dynamicGroup.add(playerMesh);}
   if(playerMesh&&state.player){const p=mapPoint(state.player.x,state.player.y);playerMesh.position.set(p.x,.12+(reduced?0:Math.sin(state.t*.09)*.04),p.z);const pctx=playerMesh.userData.art.getContext("2d");
-    pctx.clearRect(0,0,256,256);pctx.save();pctx.scale(2,2);pctx.translate(64,116);pctx.scale(state.player.dir<0?-1.55:1.55,1.55);
+    pctx.clearRect(0,0,256,256);pctx.save();pctx.scale(2,2);pctx.translate(64,119);pctx.scale(state.player.dir<0?-1.55:1.55,1.55);
     drawFarmer(pctx,state.player.type,state.player.color,!reduced&&state.player.walking,state.t,!reduced&&state.player.chopping,state.player.tool,state.player.look);
     pctx.restore();playerMesh.userData.texture.needsUpdate=true;}
   const marker=dynamicGroup.getObjectByName("target-marker");if(marker&&state.player){
