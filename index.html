@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-<script src="./zoo-decor.js"></script>
+<script src="./zoo-decor.js"></script><script src="./animated-pets.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>ฟาร์มคณิต — ระบบสะสมแต้มการเรียน</title>
@@ -947,7 +947,9 @@ let PETS=[
   {id:"fish",   name:"ปลา",emoji:"🐟",price:1000},
   {id:"pig",    name:"หมู",emoji:"🐷",price:1500},
   {id:"cow",    name:"วัว",emoji:"🐄",price:2000},
-  {id:"pug",    name:"สุนัขปั๊ก",emoji:"🐶",price:2500},
+  {id:"pug",    name:"สุนัขชิบะ",emoji:"🐶",price:2500},
+  {id:"sheep",name:"แกะ",emoji:"🐑",price:2700},
+  {id:"korat",name:"แมวสีสวาด",emoji:"🐈",price:2900},
 ];
 /* ---------- ของตกแต่ง/สิ่งปลูกสร้าง (ราคาแพง) ---------- */
 let DECOR=[
@@ -961,6 +963,7 @@ let FOOD=[
   {id:"pet_treat",name:"อาหารสัตว์แสนอร่อย",emoji:"🥕",price:150},
 ];
 const PET_ACCESSORIES=[
+  ...[{"id":"wear-0-0","name":"โบว์แดงลายจุด","group":0,"emoji":"✨"},{"id":"wear-0-1","name":"โบว์ดำ","group":0,"emoji":"✨"},{"id":"wear-0-2","name":"ผ้าพันคอกะลาสี","group":0,"emoji":"✨"},{"id":"wear-0-3","name":"ปลอกคอกระดิ่ง","group":0,"emoji":"✨"},{"id":"wear-0-4","name":"โบว์ชมพู","group":0,"emoji":"✨"},{"id":"wear-1-0","name":"หมวกฟาง","group":1,"emoji":"✨"},{"id":"wear-1-1","name":"หมวกนักสืบ","group":1,"emoji":"✨"},{"id":"wear-1-2","name":"หมวกพ่อมด","group":1,"emoji":"✨"},{"id":"wear-1-3","name":"หมวกเชฟ","group":1,"emoji":"✨"},{"id":"wear-1-4","name":"หมวกปาร์ตี้","group":1,"emoji":"✨"},{"id":"wear-2-0","name":"แว่นกลม","group":2,"emoji":"✨"},{"id":"wear-2-1","name":"แว่นกันแดด","group":2,"emoji":"✨"},{"id":"wear-2-2","name":"แว่นหัวใจ","group":2,"emoji":"✨"},{"id":"wear-2-3","name":"แว่นก๊อกเกิล","group":2,"emoji":"✨"},{"id":"wear-2-4","name":"แว่นเลนส์เดียว","group":2,"emoji":"✨"},{"id":"wear-3-0","name":"มงกุฎทอง","group":3,"emoji":"✨"},{"id":"wear-3-1","name":"รัดเกล้าเจ้าหญิง","group":3,"emoji":"✨"},{"id":"wear-3-2","name":"มงกุฎดอกไม้","group":3,"emoji":"✨"},{"id":"wear-3-3","name":"รัดเกล้าดวงดาว","group":3,"emoji":"✨"},{"id":"wear-3-4","name":"มงกุฎจิ๋ว","group":3,"emoji":"✨"},{"id":"wear-4-0","name":"เป้นักสำรวจ","group":4,"emoji":"✨"},{"id":"wear-4-1","name":"กระเป๋าสะพายข้าง","group":4,"emoji":"✨"},{"id":"wear-4-2","name":"กระเป๋าลูกโอ๊ก","group":4,"emoji":"✨"},{"id":"wear-4-3","name":"เป้ปีกนางฟ้า","group":4,"emoji":"✨"},{"id":"wear-4-4","name":"กระเป๋าพยาบาล","group":4,"emoji":"✨"},{"id":"wear-5-0","name":"ผ้าใบแดง","group":5,"emoji":"✨"},{"id":"wear-5-1","name":"บูทกันฝน","group":5,"emoji":"✨"},{"id":"wear-5-2","name":"บูทบุขน","group":5,"emoji":"✨"},{"id":"wear-5-3","name":"รองเท้าอุ้งเท้าทอง","group":5,"emoji":"✨"},{"id":"wear-5-4","name":"ถุงเท้าลายทาง","group":5,"emoji":"✨"}],
   {id:"hat",name:"หมวก",emoji:"🎩"},{id:"bow",name:"โบว์",emoji:"🎀"},{id:"bag",name:"กระเป๋า",emoji:"🎒"},
   {id:"color_pink",name:"สีชมพูเข้ม",emoji:"●",color:"#d53f86"},
   {id:"color_blue",name:"สีฟ้าเข้ม",emoji:"●",color:"#197daa"},
@@ -1485,7 +1488,7 @@ const reduceFarmMotion=matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const rainbowPets={
   chicken:["กระต่ายปุยเมฆ","🐰"],duck:["ช้างหูพัด","🐘"],fish:["วาฬน้อย","🐳"],
-  pig:["ม้าลายจิ๋ว","🦓"],cow:["ยีราฟน้อย","🦒"],pug:["ลูกเสือแก้มกลม","🐯"]
+  sheep:["เม่นแคระ","🦔"],korat:["กระรอก","🐿️"],pig:["นกยูง","🦚"],cow:["ยีราฟน้อย","🦒"],pug:["ลูกเสือแก้มกลม","🐯"]
 };
 const rainbowDecor={
   fence:["รั้วลูกกวาด","🍭"],flower:["สวนทานตะวัน","🌻"],statue:["ม้านั่งสวนดอกไม้","🪑"],
@@ -1512,7 +1515,7 @@ function farm3DState(){
     trees:trees.map((o,i)=>({id:i,x:o.x,y:o.y,alive:o.alive,rainbow:rainbowFarm,score:Number(o.q?.score??0),difficulty:questionDifficulty(o.q)})),
     animals:animals.map(o=>({key:o.key,type:o.type,x:o.x,y:o.y,dir:o.dir,phase:o.phase,
       walking:o.pause<=0,icon:rainbowFarm?rainbowPets[o.type]?.[1]:null,
-      accessory:ME?.petStyles?.[o.key]||"",cuteUntil:o.cuteUntil||0,cuteKind:o.cuteKind||"heart"})),
+      zoo:rainbowFarm,fish:o.fish,wear:PET_ACCESSORIES.find(it=>it.id===ME?.petStyles?.[o.key]),accessory:ME?.petStyles?.[o.key]||"",cuteUntil:o.cuteUntil||0,cuteKind:o.cuteKind||"heart"})),
     decors:decors.map((o,i)=>({id:i,...o,icon:rainbowFarm?rainbowDecor[o.type]?.[1]:null})),pond:{...POND},woodZone:{...WOOD_ZONE},homeZone:{...HOME_ZONE}};
 }
 window.getMathFarm3DState=farm3DState;
@@ -1851,9 +1854,9 @@ function renderPetCare(){ const a=animals[selectedAnimalIndex]; if(!a)return clo
   document.getElementById("petCareTitle").textContent=`${pet.emoji} ${pet.name}ตัวที่ ${Number(a.key.split(":")[1])+1}`;
   document.getElementById("petPreview").innerHTML='<canvas id="petPreviewCanvas" width="360" height="240"></canvas>';
   drawPetPreview(a,item);
-  document.getElementById("accessoryGrid").innerHTML=PET_ACCESSORIES.map(it=>`
+  document.getElementById("accessoryGrid").innerHTML=PET_ACCESSORIES.filter(it=>!a.fish||it.group!==5).map(it=>`
     <div class="shopCard accessoryCard ${it.id===current?"on":""}">
-      ${it.color?`<div class="accessoryColor" style="background:${it.color}" aria-label="${it.name}"></div>`:`<div class="pe">${it.emoji}</div>`}<div class="pn">${it.name}</div>
+      ${it.color?`<div class="accessoryColor" style="background:${it.color}" aria-label="${it.name}"></div>`:`<div class="pe">${it.group!=null?`<img width="48" height="48" alt="" src="./pet-art/${it.id}.webp">`:it.emoji}</div>`}<div class="pn">${it.name}</div>
       <button class="btn sm" ${(ME.petFood||0)>0?"":"disabled"} onclick="feedSelectedPet('${it.id}')">
         ${it.id===current?"ใส่อยู่ · เปลี่ยนใหม่":"🥕 ให้อาหารและใส่"}</button>
     </div>`).join("");
@@ -2133,6 +2136,7 @@ function drawAnimal(x,a,index){ const s=depth(a.y)*animalTypeScale(a.type), mv=a
   x.save(); x.translate(a.x,a.y+bounce); if(farmDrag?.kind==="animal"&&farmDrag.index===index){x.fillStyle="rgba(255,237,92,.3)";x.strokeStyle="#fff06a";x.lineWidth=3/s;el(x,0,-17,29,25);x.fill();x.stroke();} x.scale(s/squash,s*squash); if(a.dir<0)x.scale(-1,1);
   const accessory=PET_ACCESSORIES.find(it=>it.id===(ME.petStyles?.[a.key]||""));
   if(a.type!=="fish"){ x.fillStyle="rgba(66,44,28,.2)"; el(x,0,1,a.type==="cow"?22:a.type==="pug"?19:17,5); x.fill(); }
+  if(paintAnimatedPet(x,a.type,rainbowFarm,farmT,a.phase,mv,a.fish,reduceFarmMotion,accessory)){drawCutePetMood(x,a);x.restore();return;}
   if(accessory?.id==="bag")drawPetWear(x,a.type,accessory);
   if(rainbowFarm&&rainbowPets[a.type]&&window.rainbowPetPortrait){
     const size=a.fish?68:60;
@@ -2160,7 +2164,8 @@ function drawPetWear(x,type,accessory){ if(!accessory||accessory.color)return;
   const pos=accessory.id==="hat"?[isFish?3:0,isFish?-17:isBig?-49:-42]:accessory.id==="bow"?[isFish?8:0,isFish?4:isBig?-18:-15]:[isFish?-12:isBig?-18:-15,isFish?-4:isBig?-21:-18];
   x.fillText(accessory.emoji,pos[0],pos[1]); x.restore(); }
 function drawPetPreview(a,accessory){ const c=document.getElementById("petPreviewCanvas"); if(!c)return; const x=c.getContext("2d");
-  x.clearRect(0,0,c.width,c.height); x.save(); x.translate(180,190); x.scale(3.4,3.4);
+  x.clearRect(0,0,c.width,c.height); x.save(); x.translate(180,190); x.scale(2.5,2.5);
+  if(paintAnimatedPet(x,a.type,rainbowFarm,0,0,false,a.fish,true,accessory)){x.restore();return;}
   x.fillStyle="rgba(37,74,48,.17)"; el(x,0,3,a.fish?20:18,a.fish?6:5); x.fill();
   if(accessory?.id==="bag")drawPetWear(x,a.type,accessory);
   if(rainbowFarm&&window.rainbowPetPortrait)x.drawImage(window.rainbowPetPortrait(a.type,accessory?.color),-30,-50,60,60);
@@ -2264,7 +2269,7 @@ document.addEventListener("visibilitychange",()=>{
   if(s && (!CONFIG.GAS_URL || token)){ const r=await api("getProfile",{username:s}); if(r.ok){ ME=r.user; enterApp(); } }
 })();
 </script>
-<script type="module" src="./farm-3d.js?v=zoo-decor"></script>
+<script type="module" src="./farm-3d.js?v=animated-pets"></script>
 <script src="./rainbow-pets.js?v=fins"></script>
 </body>
 </html>

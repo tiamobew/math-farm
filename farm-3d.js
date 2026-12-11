@@ -261,6 +261,14 @@ const giraffe=type==="cow",zebra=type==="pig",tiger=type==="pug",elephant=type==
   }
 }
 function buildAnimal(a){
+  if(petSpecies[Number(a.zoo)][a.type]){
+    const group=new THREE.Group();group.userData.animalKey=a.key;
+    const art=document.createElement("canvas");art.width=art.height=192;
+    const texture=new THREE.CanvasTexture(art);texture.colorSpace=THREE.SRGBColorSpace;
+    const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,alphaTest:.12,toneMapped:false}));
+    sprite.position.y=3.1;sprite.scale.set(6.5,6.5,1);group.add(sprite);group.userData.art=art;group.userData.texture=texture;
+    return group;
+  }
   const g=new THREE.Group(),body=animalColor(a.type,a.accessory),shade=new THREE.Color(body).multiplyScalar(.78).getHex();
   g.userData.animalKey=a.key;
   if(a.icon){
