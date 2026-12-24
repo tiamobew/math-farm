@@ -1210,8 +1210,11 @@ async function showScreen(id){
     if(id==="leaderboardScreen") await openLeaderboard();
     if(id==="farmScreen") await openFarm();
     if(id==="appScreen") prefetchPlayerFarms();
-    window.scrollTo(0,0); await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-  }finally{ if(transition===screenTransition) hideLoader(true); else hideLoader(); }
+    window.scrollTo(0,0);
+    if(id!=="farmScreen"||farmTimingMode==="frames"){
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    }
+  }finally{ if(transition===screenTransition){hideLoader(true);if(id==="farmScreen")recordFarmTiming("close-request");} else hideLoader(); }
 }
 function switchTab(t){
   document.getElementById("tabLogin").classList.toggle("on",t==="login");
@@ -1549,6 +1552,12 @@ let rainbowFarm=false;
 function stagePets(){return PETS.filter(p=>p.id!==(rainbowFarm?"turtle":"otter"));}
 const farmTimingMode=new URLSearchParams(location.search).get("farmTiming");
 let farmTimingStart=0;
+function recordFarmTiming(name,time=performance.now()){
+  if(!farmTimingMode||!farmTimingStart)return;
+  const canvas=document.getElementById("island");
+  const attribute="data-timing-"+name;
+  if(!canvas.hasAttribute(attribute))canvas.setAttribute(attribute,Math.max(0,Math.round(time-farmTimingStart)));
+}
 let prefetchedFarms=null;
 function prefetchPlayerFarms(){
   if(!ME||farmTimingMode==="baseline"||!window.supabaseApi?.enabled)return;
@@ -1564,7 +1573,10 @@ function prefetchPlayerFarms(){
 function enterFarmStage(stage){
   if(farmTimingMode){
     farmTimingStart=performance.now();
-    for(const species of ["turtle","otter","tiger"])document.getElementById("island").removeAttribute("data-first-"+species);
+    const canvas=document.getElementById("island");
+    for(const name of canvas.getAttributeNames()){
+      if(name.startsWith("data-timing-")||name.startsWith("data-first-"))canvas.removeAttribute(name);
+    }
   }
   rainbowFarm=stage===2;
   return showScreen("farmScreen");
@@ -1737,10 +1749,22 @@ async function openFarm(){
     f=await prefetched.requests[stage-1];
   }
   if(!f?.ok)f=await api("getFarm",payload);
+  recordFarmTiming("data");
   if(!f.ok){await showScreen("appScreen");toast(f.error||"โหลดฟาร์มไม่สำเร็จ");return;}
   if(f.ok){
     ME.coins=f.coins; ME.pets=f.pets||{}; ME.decor=f.decor||{};
     preloadOwnedPets(ME.pets,rainbowFarm);
+    if(farmTimingMode){
+      const start=farmTimingStart;
+      for(const [type,count] of Object.entries(ME.pets)){
+        const species=petSpecies[Number(rainbowFarm)][type];
+        if(count>0&&species){
+          const image=petPicture(species,0);
+          if(image.complete&&image.naturalWidth)recordFarmTiming("image-"+species,start);
+          else image.addEventListener("load",()=>{if(start===farmTimingStart)recordFarmTiming("image-"+species);},{once:true});
+        }
+      }
+    }
     ME.petFood=Number(f.petFood)||0; ME.petStyles=f.petStyles||{};
     savedFarmState=f.farmState||null;
     if(Array.isArray(f.shop) && f.shop.length){
@@ -2280,10 +2304,14 @@ function drawAnimal(x,a,index){ const s=depth(a.y)*animalTypeScale(a.type), mv=!
   const outfit=petWearItems(a.key), accessory=outfit[0];
   if(a.type!=="fish"){ x.fillStyle="rgba(66,44,28,.2)"; el(x,0,1,a.type==="cow"?22:a.type==="pug"?19:17,5); x.fill(); }
   if(paintAnimatedPet(x,a.type,rainbowFarm,farmT,a.phase,mv,a.fish,reduceFarmMotion,outfit,a.sleeping)){
-    if(farmTimingMode&&!document.getElementById("globalLoader").classList.contains("on")){
+    if(farmTimingMode){
       const species=petSpecies[Number(rainbowFarm)][a.type];
-      const attribute="data-first-"+species;
-      if(!x.canvas.hasAttribute(attribute))x.canvas.setAttribute(attribute,Math.round(performance.now()-farmTimingStart));
+      recordFarmTiming("draw-"+species);
+      const loader=document.getElementById("globalLoader");
+      if(!loader.classList.contains("on")&&getComputedStyle(loader).visibility==="hidden"){
+        recordFarmTiming("closed");
+        recordFarmTiming("visible-"+species);
+      }
     }
     drawCutePetMood(x,a);x.restore();return;
   }
