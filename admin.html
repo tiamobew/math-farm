@@ -382,7 +382,9 @@
 <div class="modal" id="editModal">
   <div class="box">
     <h2>แก้ไขข้อมูลผู้เรียน</h2>
-    <input type="hidden" id="ed_user">
+    <label for="ed_user">ชื่อผู้ใช้ (Username)</label><input id="ed_user" readonly>
+    <label for="ed_pass">รหัสผ่านใหม่</label><input id="ed_pass" type="password" autocomplete="new-password" minlength="8" placeholder="อย่างน้อย 8 ตัวอักษร">
+    <label><input type="checkbox" id="ed_show_pass" onchange="document.getElementById('ed_pass').type=this.checked?'text':'password'"> แสดงรหัสผ่านใหม่</label>
     <label>ชื่อ-สกุล</label><input id="ed_name">
     <div class="row"><div style="flex:2"><label>ชั้น/ห้อง</label><input id="ed_cls"></div>
       <div style="flex:1"><label>เลขที่</label><input id="ed_no"></div></div>
@@ -407,7 +409,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="./supabase-config.js"></script>
-<script src="./supabase-api.js?v=question-stages"></script>
+<script src="./supabase-api.js?v=password-reset"></script>
 <script>
 /* ====== CONFIG (ให้ตรงกับ index.html) ====== */
 const CONFIG = { GAS_URL: "" }; // GitHub Pages: ใช้ localStorage ร่วมกับ index.html
@@ -852,6 +854,9 @@ async function delQuestion(id){ if(!confirm("ลบโจทย์นี้?"))r
 function openEdit(username){
   const u=USERS.find(x=>x.username===username); if(!u)return;
   document.getElementById("ed_user").value=u.username;
+  document.getElementById("ed_pass").value="";
+  document.getElementById("ed_pass").type="password";
+  document.getElementById("ed_show_pass").checked=false;
   document.getElementById("ed_name").value=u.fullname||"";
   document.getElementById("ed_cls").value=u.cls||"";
   document.getElementById("ed_no").value=u.no||"";
@@ -872,19 +877,13 @@ async function saveUser(){
   if(r.ok){ closeModal(); refreshAll(); } else document.getElementById("edMsg").textContent=r.error||"บันทึกไม่สำเร็จ";
 }
 async function resetPass(){
-  const newPassword=prompt("ตั้งรหัสผ่านใหม่ 8-100 ตัวอักษร");
-  if(newPassword===null)return;
-  if(newPassword.length<8 || newPassword.length>100){
-    document.getElementById("edMsg").textContent="รหัสผ่านใหม่ต้องยาว 8-100 ตัวอักษร";
-    document.getElementById("edMsg").className="msg err";
+  const input=document.getElementById("ed_pass");
+  const newPassword=input.value;
+  if(newPassword.length<8 || new TextEncoder().encode(newPassword).length>72){
+    document.getElementById("edMsg").textContent="ใช้รหัสผ่านอย่างน้อย 8 ตัวอักษรและไม่เกิน 72 ไบต์";
     return;
   }
-  const confirmPassword=prompt("กรอกรหัสผ่านใหม่ซ้ำอีกครั้ง");
-  if(confirmPassword!==newPassword){
-    document.getElementById("edMsg").textContent="รหัสผ่านทั้งสองครั้งไม่ตรงกัน";
-    document.getElementById("edMsg").className="msg err";
-    return;
-  }
+  if(!confirm("ตั้งรหัสผ่านใหม่ให้ "+document.getElementById("ed_user").value+"?"))return;
   const r=await api("adminUpdateUser",{username:document.getElementById("ed_user").value,
     resetPass:true,newPassword});
   document.getElementById("edMsg").textContent=r.ok

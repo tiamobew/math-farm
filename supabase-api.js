@@ -160,7 +160,16 @@
         }
         case "adminUpdateUser": {
           await requireAdmin();
-          if (p.resetPass) throw new Error("การเปลี่ยนรหัสผ่านผู้เรียนให้ทำจาก Supabase Auth > Users");
+          if (p.resetPass) {
+            const {data,error}=await client.functions.invoke("admin-reset-password",{body:{
+              username:p.username,password:p.newPassword
+            }});
+            if(error){
+              const details=await error.context?.json?.().catch(()=>null);
+              return fail(details?.error||error);
+            }
+            return data?.ok?ok():fail("ตั้งรหัสผ่านใหม่ไม่สำเร็จ");
+          }
           const patch = {};
           if (p.fullname !== undefined) patch.full_name = String(p.fullname);
           if (p.cls !== undefined) patch.class_name = String(p.cls);
