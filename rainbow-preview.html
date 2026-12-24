@@ -483,6 +483,13 @@
   #farmScreen .shopCard button{background:#e7bb77;color:#422f20;border-color:#896342}
   #farmScreen #farmStageBadge[hidden]{display:none}
 </style>
+<style>
+.farm-notice{position:fixed;inset:50% auto auto 50%;transform:translate(-50%,-50%);z-index:9999;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;pointer-events:none;display:flex;align-items:center;gap:12px;padding:16px 22px;border:2px solid #b9d696;border-radius:20px;background:#fffaf0;color:#244838;box-shadow:0 12px 38px #17392355;font-size:clamp(17px,3vw,22px);font-weight:800;line-height:1.5;overflow-wrap:anywhere}
+.farm-notice.error{border-color:#ecb3a6;color:#812c25}
+.farm-save-dialog{color:#244838;background:#fffaf0;border:2px solid #b9d696;border-radius:22px;max-width:min(390px,calc(100vw - 32px));box-sizing:border-box;padding:22px;text-align:center}
+.farm-save-dialog::backdrop{background:#18342788}
+.farm-save-dialog form{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+</style>
 </head>
 <body>
 <div id="globalLoader" class="globalLoader" role="status" aria-live="polite" aria-hidden="true">
@@ -1702,7 +1709,7 @@ async function openFarm(){
 }
 async function exitFarm(){
   if(farmDirty){
-    if(!confirm("ฟาร์มมีการเปลี่ยนแปลง กด ตกลง เพื่อบันทึกก่อนออก (กดยกเลิกเพื่ออยู่ในฟาร์มต่อ)")) return;
+    if(!await confirmFarmSave()) return;
     const saved=await saveFarmState(true); if(!saved)return;
   }
   farmDirty=false; farmActive=false; window.MathFarm3D?.leaveFarm(); if(farmRAF){cancelAnimationFrame(farmRAF);farmRAF=0;}
@@ -1728,14 +1735,16 @@ async function saveFarmState(silent=false){
   if(!player)return false;
   const state=farmSnapshot();
   const b=document.getElementById("saveFarmBtn"); if(b){b.disabled=true;b.textContent="กำลังบันทึก...";}
+  const pending=silent?null:toast("กำลังบันทึกฟาร์ม…",0,null,null,"💾");
   const r=await api("saveFarmState",{username:ME.username,state});
+  pending?.remove();
   if(b)b.disabled=false;
   if(!r.ok){ farmDirty=true; updateFarmSaveButton();
     toast(r.error||"บันทึกฟาร์มไม่สำเร็จ",1900,"var(--bad)","#3a0000"); return false; }
   savedFarmState=r.farmState||state;
   farmDirty=JSON.stringify(farmSnapshot())!==JSON.stringify(state);
   updateFarmSaveButton();
-  if(!silent)toast("บันทึกฟาร์มแล้ว ✔",1500,"#37c26b","#04210f");
+  if(!silent)toast("บันทึกฟาร์มแล้ว",2100,null,null,"✅");
   return true;
 }
 function updateCoins(){ ["coinCount","coinCount2"].forEach(id=>{const e=document.getElementById(id); if(e)e.textContent=ME.coins||0;}); }
@@ -2305,10 +2314,34 @@ function drawPlayer(x){ const s=depth(player.y); x.fillStyle="rgba(0,0,0,.18)"; 
 /* ----- helpers ----- */
 function esc(s){ return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 function validColor(s){ return /^#[0-9a-f]{6}$/i.test(String(s||"")) ? s : "#4a90ff"; }
-function toast(t,dur,bg,fg){ const d=document.createElement("div"); d.textContent=t;
-  d.style.cssText="position:fixed;top:20px;left:50%;transform:translateX(-50%);background:"+(bg||"var(--good)")+";"+
-    "color:"+(fg||"#04210f")+";font-weight:800;padding:12px 24px;border-radius:12px;z-index:99;box-shadow:0 8px 20px rgba(0,0,0,.4)";
-  document.body.appendChild(d); setTimeout(()=>d.remove(),dur||1600); }
+let activeFarmNotice;
+function toast(message,duration,background,foreground,icon){
+  activeFarmNotice?.remove();
+  const notice=document.createElement("div");
+  const error=background==="var(--bad)";
+  notice.className="farm-notice"+(error?" error":"");
+  notice.setAttribute("role",error?"alert":"status");
+  const badge=document.createElement("span");
+  badge.setAttribute("aria-hidden","true");
+  badge.textContent=icon||(error?"🌧️":"🌱");
+  const label=document.createElement("span");
+  label.textContent=message;
+  notice.append(badge,label);document.body.append(notice);
+  activeFarmNotice=notice;
+  if(duration!==0)setTimeout(()=>notice.remove(),duration||1800);
+  return notice;
+}
+function confirmFarmSave(){
+  const dialog=document.createElement("dialog");
+  dialog.className="farm-save-dialog";
+  dialog.setAttribute("aria-labelledby","farm-save-title");
+  dialog.innerHTML='<h2 id="farm-save-title">🌱 บันทึกฟาร์มก่อนออก</h2><p>บันทึกการเปลี่ยนแปลงล่าสุดก่อนกลับไปหน้าเลือกด่านไหม</p><form method="dialog"><button class="btn ghost sm" value="stay" autofocus>อยู่ต่อ</button><button class="btn sm" value="save">💾 บันทึกแล้วออก</button></form>';
+  document.body.append(dialog);
+  return new Promise(resolve=>{
+    dialog.addEventListener("close",()=>{resolve(dialog.returnValue==="save");dialog.remove();},{once:true});
+    dialog.showModal();
+  });
+}
 
 /* ----- boot ----- */
 document.getElementById("authBot").innerHTML=robotSVG();
