@@ -15,14 +15,26 @@ const petSpecies = [
 ];
 const farmWidth = 900, farmHeight = 600;
 const petPictures = new Map();
-function petPicture(species,pose){
+function petPicture(species,pose,priority="auto"){
   const key=species+"-"+pose;
   if(!petPictures.has(key)){
     const image=new Image();
+    image.decoding="async";
+    image.fetchPriority=priority;
     image.src="./pet-art/"+key+".webp?v=restored-tails";
     petPictures.set(key,image);
   }
   return petPictures.get(key);
+}
+function preloadOwnedPets(owned,zoo){
+  const speciesByType=petSpecies[Number(zoo)];
+  const species=Object.keys(owned).filter(type=>owned[type]>0).map(type=>speciesByType[type]).filter(Boolean);
+  for(const name of species)petPicture(name,0,"high");
+  for(const name of species){
+    petPicture(name,1);
+    petPicture(name,2,"low");
+    petPicture(name,3,"low");
+  }
 }
 // Per-pose anchors in percent: eye, back, and when visible, feet.
 const petFit = {

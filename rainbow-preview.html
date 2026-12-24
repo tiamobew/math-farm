@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <script src="./garden-art.js?v=cute-farmers"></script>
-<script src="./zoo-decor.js"></script><script src="./animated-pets.js?v=fitted-outfits"></script>
+<script src="./zoo-decor.js"></script><script src="./animated-pets.js?v=fast-pets"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>ฟาร์มคณิต — ระบบสะสมแต้มการเรียน</title>
@@ -1685,6 +1685,7 @@ async function openFarm(){
   savedFarmState=null;
   const f=await api("getFarm",{username:ME.username}); if(f.ok){
     ME.coins=f.coins; ME.pets=f.pets||{}; ME.decor=f.decor||{};
+    preloadOwnedPets(ME.pets,rainbowFarm);
     ME.petFood=Number(f.petFood)||0; ME.petStyles=f.petStyles||{};
     savedFarmState=f.farmState||null;
     if(Array.isArray(f.shop) && f.shop.length){
