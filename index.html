@@ -1706,10 +1706,11 @@ function loadDecor(saved=[]){ decors=[]; const d=ME.decor||{};
   } }
 
 async function openFarm(){
-  const wardrobe=await wardrobeRequest("get");
-  if(wardrobe.ok)ME.farmerLook=wardrobe.look;
   savedFarmState=null;
-  const f=await api("getFarm",{username:ME.username});
+  const payload={username:ME.username};
+  const wardrobeRequestPending=wardrobeRequest("get").catch(()=>null);
+  const questionsPending=api("getQuestions").catch(()=>({questions:[]}));
+  const f=await api("getFarm",payload);
   if(!f.ok){await showScreen("appScreen");toast(f.error||"โหลดฟาร์มไม่สำเร็จ");return;}
   if(f.ok){
     ME.coins=f.coins; ME.pets=f.pets||{}; ME.decor=f.decor||{};
@@ -1722,7 +1723,9 @@ async function openFarm(){
       FOOD=f.shop.filter(x=>x.type==="food");
     }
   }
-  const q=await api("getQuestions"); QUESTIONS=q.questions||[]; qBag=[]; lastQId=null;
+  const [wardrobe,q]=await Promise.all([wardrobeRequestPending,questionsPending]);
+  if(wardrobe?.ok)ME.farmerLook=wardrobe.look;
+  QUESTIONS=q.questions||[]; qBag=[]; lastQId=null;
   updateFarmStage();
   currentSubject=savedFarmState&&typeof savedFarmState.subject==="string"?savedFarmState.subject:"";
   loadQuestionCycles(savedFarmState&&savedFarmState.questionCycles);
