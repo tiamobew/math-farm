@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <script src="./garden-art.js?v=cute-farmers"></script>
-<script src="./zoo-decor.js"></script><script src="./animated-pets.js?v=pet-timing"></script>
+<script src="./zoo-decor.js"></script><script src="./animated-pets.js?v=pet-cache-timing"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>ฟาร์มคณิต — ระบบสะสมแต้มการเรียน</title>
@@ -1560,7 +1560,7 @@ function recordFarmTiming(name,time=performance.now()){
 }
 let prefetchedFarms=null;
 function prefetchPlayerFarms(){
-  if(!ME||farmTimingMode==="baseline"||!window.supabaseApi?.enabled)return;
+  if(!ME||(farmTimingMode==="baseline"||farmTimingMode==="cold")||!window.supabaseApi?.enabled)return;
   const username=ME.username;
   const started=performance.now();
   const requests=[1,2].map(stage=>window.supabaseApi.call("getFarm",{username,farmStage:stage})

@@ -15,6 +15,8 @@ const petSpecies = [
 ];
 const farmWidth = 900, farmHeight = 600;
 const petPictures = new Map();
+const petTestParams=new URLSearchParams(location.search);
+const petTestCacheKey=petTestParams.get("farmTiming")==="cold" ? petTestParams.get("petSample") : null;
 function petPicture(species,pose,priority="auto"){
   const key=species+"-"+pose;
   if(!petPictures.has(key)){
@@ -22,7 +24,7 @@ function petPicture(species,pose,priority="auto"){
     image.decoding="async";
     image.fetchPriority=priority;
     image.addEventListener("load",()=>{image.petLoadedAt=performance.now();},{once:true});
-    image.src="./pet-art/"+key+".webp?v=restored-tails";
+    image.src="./pet-art/"+key+".webp?v=restored-tails"+(petTestCacheKey?"&sample="+encodeURIComponent(petTestCacheKey):"");
     petPictures.set(key,image);
   }
   return petPictures.get(key);
