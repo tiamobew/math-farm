@@ -1546,7 +1546,13 @@ const rainbowDecor={
 };
 let rainbowFarm=false;
 function stagePets(){return PETS.filter(p=>p.id!==(rainbowFarm?"turtle":"otter"));}
+const farmTimingMode=new URLSearchParams(location.search).get("farmTiming");
+let farmTimingStart=0;
 function enterFarmStage(stage){
+  if(farmTimingMode){
+    farmTimingStart=performance.now();
+    for(const species of ["turtle","otter","tiger"])document.getElementById("island").removeAttribute("data-first-"+species);
+  }
   rainbowFarm=stage===2;
   return showScreen("farmScreen");
 }
@@ -1723,9 +1729,17 @@ async function openFarm(){
       FOOD=f.shop.filter(x=>x.type==="food");
     }
   }
-  const [wardrobe,q]=await Promise.all([wardrobeRequestPending,questionsPending]);
-  if(wardrobe?.ok)ME.farmerLook=wardrobe.look;
-  QUESTIONS=q.questions||[]; qBag=[]; lastQId=null;
+  const opening=screenTransition;
+  const playerAtOpen=ME;
+  const applyWardrobe=result=>{if(result?.ok&&ME===playerAtOpen)ME.farmerLook=result.look;};
+  QUESTIONS=[];qBag=[];lastQId=null;
+  if(farmTimingMode==="baseline"){
+    const [wardrobe,questions]=await Promise.all([wardrobeRequestPending,questionsPending]);
+    applyWardrobe(wardrobe);
+    QUESTIONS=questions.questions||[];
+  }else{
+    void wardrobeRequestPending.then(applyWardrobe);
+  }
   updateFarmStage();
   currentSubject=savedFarmState&&typeof savedFarmState.subject==="string"?savedFarmState.subject:"";
   loadQuestionCycles(savedFarmState&&savedFarmState.questionCycles);
@@ -1738,6 +1752,11 @@ async function openFarm(){
   sessionChops=0; sessionStartCoins=ME.coins||0;
   farmDirty=false; updateFarmSaveButton();
   farmActive=true; farmT=0; window.MathFarm3D?.enterFarm(); if(!farmRAF) farmLoop();
+  if(farmTimingMode!=="baseline")void questionsPending.then(result=>{
+    if(!farmActive||screenTransition!==opening)return;
+    QUESTIONS=result.questions||[];
+    fillSubjects();prepareTreeQuestions();
+  });
 }
 async function exitFarm(){
   if(farmDirty){
@@ -2240,7 +2259,14 @@ function drawAnimal(x,a,index){ const s=depth(a.y)*animalTypeScale(a.type), mv=!
   x.save(); x.translate(a.x,a.y+bounce); if(farmDrag?.kind==="animal"&&farmDrag.index===index){x.fillStyle="rgba(255,237,92,.3)";x.strokeStyle="#fff06a";x.lineWidth=3/s;el(x,0,-17,29,25);x.fill();x.stroke();} x.scale(s/squash,s*squash); if(a.dir<0)x.scale(-1,1);
   const outfit=petWearItems(a.key), accessory=outfit[0];
   if(a.type!=="fish"){ x.fillStyle="rgba(66,44,28,.2)"; el(x,0,1,a.type==="cow"?22:a.type==="pug"?19:17,5); x.fill(); }
-  if(paintAnimatedPet(x,a.type,rainbowFarm,farmT,a.phase,mv,a.fish,reduceFarmMotion,outfit,a.sleeping)){drawCutePetMood(x,a);x.restore();return;}
+  if(paintAnimatedPet(x,a.type,rainbowFarm,farmT,a.phase,mv,a.fish,reduceFarmMotion,outfit,a.sleeping)){
+    if(farmTimingMode&&!document.getElementById("globalLoader").classList.contains("on")){
+      const species=petSpecies[Number(rainbowFarm)][a.type];
+      const attribute="data-first-"+species;
+      if(!x.canvas.hasAttribute(attribute))x.canvas.setAttribute(attribute,Math.round(performance.now()-farmTimingStart));
+    }
+    drawCutePetMood(x,a);x.restore();return;
+  }
   if(accessory?.id==="bag")drawPetWear(x,a.type,accessory);
   if(rainbowFarm&&rainbowPets[a.type]&&window.rainbowPetPortrait){
     const size=a.fish?68:60;
