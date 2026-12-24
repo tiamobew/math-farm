@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <script src="./garden-art.js?v=cute-farmers"></script>
-<script src="./zoo-decor.js"></script><script src="./animated-pets.js?v=fast-pets"></script>
+<script src="./zoo-decor.js"></script><script src="./animated-pets.js?v=pet-timing"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>ฟาร์มคณิต — ระบบสะสมแต้มการเรียน</title>
@@ -1760,7 +1760,7 @@ async function openFarm(){
         const species=petSpecies[Number(rainbowFarm)][type];
         if(count>0&&species){
           const image=petPicture(species,0);
-          if(image.complete&&image.naturalWidth)recordFarmTiming("image-"+species,start);
+          if(image.complete&&image.naturalWidth)recordFarmTiming("image-"+species,image.petLoadedAt??performance.now());
           else image.addEventListener("load",()=>{if(start===farmTimingStart)recordFarmTiming("image-"+species);},{once:true});
         }
       }

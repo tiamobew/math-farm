@@ -21,6 +21,7 @@ function petPicture(species,pose,priority="auto"){
     const image=new Image();
     image.decoding="async";
     image.fetchPriority=priority;
+    image.addEventListener("load",()=>{image.petLoadedAt=performance.now();},{once:true});
     image.src="./pet-art/"+key+".webp?v=restored-tails";
     petPictures.set(key,image);
   }
