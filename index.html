@@ -125,6 +125,7 @@
     background:rgba(0,0,0,.35);padding:4px 10px;border-radius:8px}
   .globalLoader{position:fixed;inset:0;z-index:120;display:grid;place-items:center;background:rgba(7,17,31,.72);backdrop-filter:blur(8px);opacity:0;visibility:hidden;transition:.18s}
   .globalLoader.on{opacity:1;visibility:visible}
+  .globalLoader.farm-instant{transition:none}
   .loaderBox{min-width:210px;text-align:center;padding:22px 26px;border:1px solid rgba(255,255,255,.3);border-radius:20px;background:rgba(20,39,67,.96);box-shadow:0 18px 48px rgba(0,0,0,.4);font-weight:800}
   .loaderSpinner{width:52px;height:52px;margin:0 auto 12px;border:6px solid rgba(94,242,198,.2);border-top-color:#5ef2c6;border-radius:50%;animation:spin .75s linear infinite}
   @keyframes spin{to{transform:rotate(360deg)}}
@@ -1201,7 +1202,9 @@ function hideLoader(force=false){
 }
 
 async function showScreen(id){
-  const transition=++screenTransition; showLoader(id==="farmScreen"?"กำลังเตรียมฟาร์ม...":"กำลังเปลี่ยนหน้า...");
+  const transition=++screenTransition;
+  document.getElementById("globalLoader").classList.toggle("farm-instant",id==="farmScreen"&&!(farmTimingMode==="cold"&&new URLSearchParams(location.search).get("petAsset")==="original")&&farmTimingMode!=="frames");
+  showLoader(id==="farmScreen"?"กำลังเตรียมฟาร์ม...":"กำลังเปลี่ยนหน้า...");
   if(id!=="farmScreen") farmActive=false;   // หยุดลูปเกมเมื่อออกจากเกาะ
   document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
   document.getElementById(id).classList.add("active");
