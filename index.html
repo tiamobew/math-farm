@@ -1599,7 +1599,7 @@ function farm3DState(){
       tx:player.tx,ty:player.ty,pend:player.pend,walking:player.walkingUntil>farmT,chopping:farmT<axeSwingUntil,tool:!!ME.decor?.gold_axe,look:ME.farmerLook?.wear?ME.farmerLook:null}:null,
     trees:trees.map((o,i)=>({id:i,x:o.x,y:o.y,alive:o.alive,rainbow:rainbowFarm,score:Number(o.q?.score??0),difficulty:questionDifficulty(o.q)})),
     animals:animals.map(o=>({key:o.key,type:o.type,x:o.x,y:o.y,dir:o.dir,phase:o.phase,
-      walking:!o.sleeping,sleeping:o.sleeping,icon:rainbowFarm?rainbowPets[o.type]?.[1]:null,
+      walking:!o.sleeping&&!o.placementPending&&performance.now()>=(o.resumeAt||0),sleeping:o.sleeping,icon:rainbowFarm?rainbowPets[o.type]?.[1]:null,
       zoo:rainbowFarm,fish:o.fish,wear:petWearItems(o.key),accessory:Object.values(petOutfit(ME?.petStyles?.[o.key])).join(","),cuteUntil:o.cuteUntil||0,cuteKind:o.cuteKind||"heart"})),
     decors:decors.map((o,i)=>({id:i,...o,garden:rainbowFarm?2:1,icon:rainbowFarm?rainbowDecor[o.type]?.[1]:null})),pond:{...POND},woodZone:{...WOOD_ZONE},homeZone:{...HOME_ZONE}};
 }
@@ -1721,7 +1721,8 @@ function makeAnimal(type,key){ const fish=["fish","turtle","otter"].includes(typ
 function loadAnimals(saved=[]){ animals=[]; const savedByKey=new Map((Array.isArray(saved)?saved:[]).map(a=>[a.key,a])); Object.entries(ME.pets||{}).forEach(([t,n])=>{
   if(t===(rainbowFarm?"turtle":"otter"))return;
   for(let i=0;i<(n||0);i++){const a=makeAnimal(t,`${t}:${i}`),old=savedByKey.get(a.key);
-    if(old&&Number.isFinite(Number(old.x))&&Number.isFinite(Number(old.y))){a.x=Number(old.x);a.y=Number(old.y);a.tx=a.x;a.ty=a.y;}
+    if(old&&Number.isFinite(Number(old.x))&&Number.isFinite(Number(old.y))){a.x=Number(old.x);a.y=Number(old.y);a.tx=a.x;a.ty=a.y;
+      a.placement={x:a.x,y:a.y};a.resumeAt=performance.now()+8000;}
     animals.push(a); } }); }
 function loadDecor(saved=[]){ decors=[]; const d=ME.decor||{};
   for(let i=0;i<(d.house||0);i++)    decors.push({type:"house",   x:540+i*125, y:305});
@@ -1819,7 +1820,7 @@ function farmSnapshot(){
   return {version:4,player:{x:Math.round(player.x),y:Math.round(player.y)},subject:currentSubject||"",
     questionCycles,
     trees:trees.map(t=>({x:Math.round(t.x),y:Math.round(t.y)})),
-    animals:animals.map(a=>({key:a.key,x:Math.round(a.x),y:Math.round(a.y)})),
+    animals:animals.map(a=>({key:a.key,x:Math.round(a.placement?.x??a.x),y:Math.round(a.placement?.y??a.y)})),
     decors:decors.map(d=>({type:d.type,x:Math.round(d.x),y:Math.round(d.y),orientation:d.orientation}))};
 }
 function markFarmDirty(){ if(!farmActive)return; farmDirty=true; updateFarmSaveButton(); }
@@ -1832,6 +1833,7 @@ function updateFarmSaveButton(){
 async function saveFarmState(silent=false){
   if(!player)return false;
   const state=farmSnapshot();
+  const placements=animals.filter(a=>a.placementPending).map(a=>[a,a.placement]);
   const b=document.getElementById("saveFarmBtn"); if(b){b.disabled=true;b.textContent="กำลังบันทึก...";}
   const pending=silent?null:toast("กำลังบันทึกฟาร์ม…",0,null,null,"💾");
   const r=await api("saveFarmState",{username:ME.username,state});
@@ -1840,6 +1842,10 @@ async function saveFarmState(silent=false){
   if(!r.ok){ farmDirty=true; updateFarmSaveButton();
     toast(r.error||"บันทึกฟาร์มไม่สำเร็จ",1900,"var(--bad)","#3a0000"); return false; }
   savedFarmState=r.farmState||state;
+  for(const [animal,placement] of placements){
+    if(animal.placement!==placement)continue;
+    animal.placementPending=false;animal.resumeAt=performance.now()+2000;
+  }
   farmDirty=JSON.stringify(farmSnapshot())!==JSON.stringify(state);
   updateFarmSaveButton();
   if(!silent)toast("บันทึกฟาร์มแล้ว",2100,null,null,"✅");
@@ -1863,7 +1869,8 @@ function moveFarmItem(kind,index,p){
     const a=animals[index];if(!a)return;
     if(a.fish){a.x=Math.max(POND.x+14,Math.min(POND.x+POND.w-14,p.x));a.y=Math.max(POND.y+14,Math.min(POND.y+POND.h-14,p.y));}
     else{a.x=Math.max(HOME_ZONE.x0+14,Math.min(HOME_ZONE.x1-14,p.x));a.y=Math.max(HOME_ZONE.y0+18,Math.min(HOME_ZONE.y1-12,p.y));if(insidePond(a,12)){a.y=POND.y-15;}}
-    a.tx=a.x;a.ty=a.y;a.pause=180;
+    a.x=Math.round(a.x);a.y=Math.round(a.y);
+    a.tx=a.x;a.ty=a.y;a.placement={x:a.x,y:a.y};a.placementPending=true;
   }else{
     const d=decors[index];if(!d)return;d.x=Math.max(HOME_ZONE.x0+12,Math.min(HOME_ZONE.x1-12,p.x));d.y=Math.max(HOME_ZONE.y0+18,Math.min(HOME_ZONE.y1-10,p.y));
   }
@@ -1914,6 +1921,7 @@ function stepPlayer(){const previousX=player.x,previousY=player.y;
   if(player.x!==previousX||player.y!==previousY)player.walkingUntil=farmT+5;
 }
 function stepAnimal(a,now,seconds){
+  if(a.placementPending||now<(a.resumeAt||0))return;
   if(now>=a.until){
     a.sleeping=!a.sleeping;
     a.until=now+(a.sleeping?10000:20000);
@@ -2300,8 +2308,8 @@ function animalTypeScale(type){
   if(rainbowFarm)return ({chicken:.77,pug:.91,pig:.95,fish:.94,cow:.97,duck:1.13,sheep:.75,korat:.72})[type]||1;
   return ({fish:.78,duck:.78,chicken:.86,pug:.92,pig:1.04,sheep:1.08,cow:1.02})[type]||1;
 }
-function drawAnimal(x,a,index){ const s=depth(a.y)*animalTypeScale(a.type), mv=!a.sleeping;
-  const bounce=reduceFarmMotion||a.sleeping?0:mv?Math.sin(farmT*.28+a.phase)*1.25:Math.sin(farmT*.045+a.phase)*.55;
+function drawAnimal(x,a,index){ const s=depth(a.y)*animalTypeScale(a.type), mv=!a.sleeping&&!a.placementPending&&performance.now()>=(a.resumeAt||0);
+  const bounce=reduceFarmMotion||!mv?0:mv?Math.sin(farmT*.28+a.phase)*1.25:Math.sin(farmT*.045+a.phase)*.55;
   const squash=reduceFarmMotion?1:mv?1+Math.sin(farmT*.28+a.phase)*.025:1;
   x.save(); x.translate(a.x,a.y+bounce); if(farmDrag?.kind==="animal"&&farmDrag.index===index){x.fillStyle="rgba(255,237,92,.3)";x.strokeStyle="#fff06a";x.lineWidth=3/s;el(x,0,-17,29,25);x.fill();x.stroke();} x.scale(s/squash,s*squash); if(a.dir<0)x.scale(-1,1);
   const outfit=petWearItems(a.key), accessory=outfit[0];
@@ -2310,6 +2318,9 @@ function drawAnimal(x,a,index){ const s=depth(a.y)*animalTypeScale(a.type), mv=!
     if(farmTimingMode){
       const species=petSpecies[Number(rainbowFarm)][a.type];
       recordFarmTiming("draw-"+species);
+      x.canvas.setAttribute("data-position-"+species,Math.round(a.x)+","+Math.round(a.y));
+      x.canvas.setAttribute("data-anchor-"+species,a.placement?a.placement.x+","+a.placement.y:"");
+      x.canvas.setAttribute("data-pending-"+species,String(!!a.placementPending));
       const loader=document.getElementById("globalLoader");
       if(!loader.classList.contains("on")&&getComputedStyle(loader).visibility==="hidden"){
         recordFarmTiming("closed");
