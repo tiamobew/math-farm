@@ -159,7 +159,7 @@ function drawFittedAccessory(ctx,item,fit,pose,width,height,water){
     ctx.fillText(item.emoji,px,py);
   }
 }
-function paintAnimatedPet(ctx,type,zoo,t,phase,moving,water,reduced,accessory,sleeping=false){
+function paintAnimatedPet(ctx,type,zoo,t,phase,moving,water,reduced,accessory,sleeping=false,pet=null){
   const species=petSpecies[Number(zoo)][type];
   if(!species)return false;
   const clock=(t+phase*37)%360;
@@ -172,8 +172,9 @@ function paintAnimatedPet(ctx,type,zoo,t,phase,moving,water,reduced,accessory,sl
   const preferredWidth=({elephant:91,giraffe:94,whale:76,rabbit:50,hedgehog:45,fish:53,turtle:52,otter:61})[species]||70;
   const size=Math.min(preferredWidth,64*image.naturalWidth/image.naturalHeight);
   const height=image.naturalHeight*size/image.naturalWidth;
-  const lift=jumping?Math.sin(Math.PI*(clock-245)/30)*(water?13:18):0;
+  let lift=jumping?Math.sin(Math.PI*(clock-245)/30)*(water?13:18):0;
   ctx.save();
+  if(lift&&pet){const b=petBounds(pet);for(const c of [...animals.filter(o=>o!==pet).map(o=>petBounds(o)),...decors.map(gardenBounds)]){if(Math.abs(b.x-c.x)<b.w+c.w+2&&c.y<b.y)lift=Math.min(lift,Math.max(0,(b.y-b.h-c.y-10)/(depth(pet.y)*animalTypeScale(type))));}}
   ctx.translate(0,-lift);
   if(!reduced&&pose!==2)ctx.rotate(Math.sin(t*.19+phase)*(water?.069:.022));
   ctx.imageSmoothingQuality="high";

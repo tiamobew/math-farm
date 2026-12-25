@@ -13,6 +13,27 @@ function drawGardenArt(ctx,type,zoo,scale){
   if(!image.naturalWidth)return false;
   const size=gardenSizes[type]*scale, height=size*image.height/image.width;
   ctx.drawImage(image,-size/2,-height+6*scale,size,height);
+  if(zoo&&type==="house"){
+    // Complete the flat top of the cottage sprite with overlapping leaf clusters.
+    ctx.save();
+    ctx.translate(-size/2,-height+6*scale);
+    ctx.scale(scale,scale);
+    for(const [x,y,r] of [[13,2,15],[30,-6,17],[47,-2,16],[60,1,11],[8,6,10],[25,3,13],[43,3,10]]){
+      const shade=ctx.createLinearGradient(x,y-r,x,y+r);
+      shade.addColorStop(0,"#bed961");shade.addColorStop(.53,"#77aa48");shade.addColorStop(1,"#366e44");
+      ctx.fillStyle=shade;
+      for(let i=0;i<8;i++){
+        const t=i*Math.PI/4;
+        ctx.beginPath();ctx.arc(x+r*.61*Math.cos(t),y+r*.54*Math.sin(t),r*.47,0,Math.PI*2);ctx.fill();
+      }
+      ctx.beginPath();ctx.arc(x,y,r*.75,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle="#e0ef8388";
+      for(let i=-1;i<=1;i++){
+        ctx.beginPath();ctx.ellipse(x+i*4,y-r*.56+i*i,2.4,1.25,-.6,0,Math.PI*2);ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
   return true;
 }
 function drawFarmer(ctx,type,color,walking,t,chopping,tool,look){
