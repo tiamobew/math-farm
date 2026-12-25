@@ -1584,8 +1584,9 @@ function enterFarmStage(stage){
   rainbowFarm=stage===2;
   return showScreen("farmScreen");
 }
+function stageDecor(){return DECOR.filter(d=>d.id!=="gold_axe");}
 function updateFarmStage(){
-  const owned=[...stagePets().map(p=>ME.pets?.[p.id]>0),...DECOR.map(d=>ME.decor?.[d.id]>0)];
+  const owned=[...stagePets().map(p=>ME.pets?.[p.id]>0),...stageDecor().map(d=>ME.decor?.[d.id]>0)];
   const label=rainbowFarm?"🌈 ด่าน 2 · สวนสัตว์":"🌳 ด่าน 1 · ฟาร์มปกติ";
   document.getElementById("farmStageProgress").textContent=label+" · สะสม "+owned.filter(Boolean).length+"/"+owned.length+" ชนิด";
   const badge=document.getElementById("farmStageBadge");badge.hidden=false;badge.textContent=label;
@@ -1980,10 +1981,10 @@ function shopTab(m){ shopMode=m;
   document.getElementById("stab-food").classList.toggle("on",m==="food");
   document.getElementById("stab-decor").classList.toggle("on",m==="decor"); renderShop(); }
 function renderShop(){ updateCoins(); updateFood();
-  const list=shopMode==="pets"?stagePets().map(p=>farmItemLook(p,rainbowPets)):shopMode==="food"?FOOD:DECOR.filter(d=>d.id!=="gold_axe").map(d=>farmItemLook(d,rainbowDecor));
+  const list=shopMode==="pets"?stagePets().map(p=>farmItemLook(p,rainbowPets)):shopMode==="food"?FOOD:stageDecor().map(d=>farmItemLook(d,rainbowDecor));
   const fn=shopMode==="pets"?"buyPet":shopMode==="food"?"buyFood":"buyDecor";
   document.getElementById("shopGrid").innerHTML=list.map(p=>{ const afford=(ME.coins||0)>=p.price;
-    return `<div class="shopCard"><div class="pe">${shopMode==="decor"&&gardenSizes[p.id]?`<img src="${gardenUrl(p.id,rainbowFarm)}" width="64" height="64" style="object-fit:contain" alt="">`:p.emoji}</div><div class="pn">${p.name}</div>
+    return `<div class="shopCard"><div class="pe">${shopMode==="decor"&&gardenSizes[p.id]?`<img src="${gardenUrl(p.id,rainbowFarm)}" width="64" height="64" style="object-fit:contain" alt="">`:shopMode==="pets"?`<img src="./pet-art/${petSpecies[Number(!!rainbowFarm)][p.id]}-0.webp" width="64" height="64" style="object-fit:contain" alt="">`:p.emoji}</div><div class="pn">${p.name}</div>
       <div class="pp">🪙 ${p.price.toLocaleString()}</div>
       <button class="btn sm" ${afford?"":"disabled"} onclick="${fn}('${p.id}')">ซื้อ</button></div>`; }).join("");
 }
